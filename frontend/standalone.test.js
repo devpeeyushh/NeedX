@@ -1,0 +1,42 @@
+import {chromium} from 'playwright'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+const b=await chromium.launch({channel:'chrome'})
+try{
+const p=await b.newPage()
+p.setDefaultTimeout(4500)
+p.on('pageerror',err=>console.log(err))
+await p.goto(pathToFileURL('../NeedX.html').href)
+await p.click('.entry')
+await p.waitForSelector('.intro',{state:'detached'})
+await p.waitForSelector('.story')
+await p.keyboard.press('Tab')
+assert.equal(await p.evaluate(()=>document.activeElement.textContent),'Skip to content')
+await p.keyboard.press('Enter')
+await p.click('nav a[href="/dashboard"]')
+await p.fill('[aria-label="Search hospitals"]','Udupi District Hub')
+await p.waitForSelector('.facility-list button')
+assert.equal(await p.locator('.facility-list button').count(),1)
+await p.click('.sidebar-tabs button:last-child')
+await p.click('.alerts-list button')
+await p.click('.donor-options button')
+await p.click('text=Apply demo transfer')
+await p.waitForSelector('.success-text')
+await p.reload()
+await p.waitForSelector('.facility-list button')
+assert.equal(await p.locator('.sidebar-tabs button:last-child span').innerText(),'6')
+await p.click('nav a[href="/home"]')
+await p.click('.scenario-card:last-child')
+assert.equal(await p.locator('input:checked').inputValue(),'disruption')
+await p.click('button[type=submit]')
+await p.waitForSelector('.result-outcome')
+await p.waitForTimeout(1300)
+assert.ok(+await p.locator('input[type=range]').inputValue()>0)
+await p.click('.play-button')
+await p.click('[aria-label="Reset playback"]')
+await p.click('nav a[href="/how-it-works"]')
+await p.waitForSelector('.method-grid')
+console.log('Standalone navigation, keyboard, search, alerts, transfer persistence and playback passed')
+}finally{await b.close()}
+
+

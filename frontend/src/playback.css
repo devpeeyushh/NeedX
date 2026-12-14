@@ -1,0 +1,76 @@
+.simulation .scenario-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.simulation .scenario-option.chosen{background:#e5f6f1;border-color:var(--accent)}
+.simulation .scenario-option{align-items:flex-start;padding:15px}
+.conditions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:15px;font-size:.82rem;font-weight:700}
+.conditions label{display:grid;gap:4px}
+.conditions input,.conditions select{background:white;border:1px solid var(--edge);border-radius:4px;padding:8px;color:inherit;width:100%;min-width:0}
+.conditions small{flex:1 0 180px;font-size:.78rem;color:var(--muted);font-weight:500}
+.playback{scroll-margin-top:84px}
+.playback .surface-head,.playback .segmented{flex-wrap:wrap}
+.playback .segmented{margin-left:auto;min-width:0;max-width:100%}
+.sim-grid.twin{grid-template-columns:minmax(0,1fr)}
+.twin .policy-maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#436068}
+.policy-label{background:#101e29;color:white;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:6px;font-size:.84rem;flex-wrap:wrap}
+.policy-label span{color:var(--ice);font-family:var(--mono);font-size:.8rem}
+.policy-maps section:first-child .policy-label span{color:#fff}
+.twin .policy-maps section:first-child .policy-label span{color:#ffadb9}
+.policy-maps .sim-map{height:clamp(290px,40svh,480px)}
+.twin .sim-sidebar{display:flex;align-items:flex-start;max-height:190px;flex-wrap:wrap}
+.twin .sim-sidebar .empty{margin:0;padding:16px}
+.twin .hospital-select{width:min(100%,380px);padding:10px 15px}
+.twin .sim-detail{flex:1;min-width:min(100%,250px)}
+.event-strip{padding:12px 18px;background:#11212a;color:#f0faf9;font: .78rem var(--mono)}
+.event-strip>div:first-child{display:flex;flex-wrap:wrap;gap:8px 22px}
+.event-strip span{color:#ffb1c4}
+.event-strip span:last-child{color:#cebfff}
+.event-track{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));margin-top:6px}
+.event-track button{position:relative;display:flex;gap:2px;justify-content:center;align-items:end;height:52px;padding:0 0 18px;background:none;color:#cbd8dd;border:none}
+.event-track button:hover,.event-track button[aria-current]{background:#324853;box-shadow:inset 0 2px var(--ice);color:white}
+.event-track i{width:26%;max-width:7px;background:#ff90aa}
+.event-track i+i{background:#c8b7ff}
+.event-track small{position:absolute;bottom:1px;font-size:.7rem}
+.outcome-bar{display:block;background:#b8556d;height:4px;margin-top:6px;transform-origin:left}
+td:last-child .outcome-bar{background:var(--accent)}
+.playback.presenting,.playback:fullscreen{position:fixed;inset:0;z-index:1000;overflow:auto;background:white;width:100%;height:100dvh;max-width:none;border:0;border-radius:0;margin:0}
+body:has(.presenting){overflow:hidden}
+.presenting .sim-map{height:clamp(280px,calc(100dvh - 400px),900px)}
+.cursor-light{position:fixed;top:0;left:0;width:340px;height:340px;pointer-events:none;background:radial-gradient(circle,#67efe91c,transparent 69%);z-index:100;opacity:0;transition:opacity .25s}
+@media(max-width:1000px){
+ .simulation .scenario-options{grid-template-columns:1fr}
+ .simulation .scenario-option{padding:10px}
+ .playback .segmented{margin-left:0}
+ .playback .surface-head{display:flex}
+ .playback .segmented button{white-space:normal}
+}
+@media(max-width:760px){
+ .playback{scroll-margin-top:122px}
+ .conditions label{min-width:0;max-width:100%}
+ .playback .segmented{order:3;flex-basis:100%}
+ .playback .segmented button{padding:5px;font-size:.74rem}
+ .policy-label{display:block;text-align:center;font-size:.73rem;padding:7px 1px}
+ .policy-label span{display:block;font-size:.68rem}
+ .event-strip{padding:10px 7px;font-size:.7rem}
+ .event-strip>div:first-child{gap:6px}
+ .twin .map-frame{padding-top:40px}
+ .twin .sim-map{height:305px}
+ .twin .map-buttons{top:5px;left:50%;translate:-50% 0;grid-auto-flow:column;gap:5px}
+ .twin .map-buttons button{width:28px;height:31px}
+ .twin .map-credit{font-size:.55rem}
+ .twin .city-label{display:none}
+ .twin .sim-sidebar .empty{display:none}
+ .twin .hospital-select{width:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ ::view-transition-group(root){animation-duration:.28s}
+ .button-primary,.entry{transition:translate .18s ease,background-color .2s}
+ .arc path{stroke-dasharray:1;animation:trace-path .55s ease-out}
+ .shock,.arc circle{transform-box:fill-box;transform-origin:center;animation:spread .75s ease-out both}
+ .arc circle{animation-delay:.32s}
+ .outcome-bar{animation:grow .8s ease-out}
+ .results-body,.policy-maps{animation:rise-in .5s ease-out}
+ @keyframes trace-path{from{stroke-dashoffset:1}}
+ @keyframes spread{from{transform:scale(.3);opacity:0}45%{opacity:1}to{transform:scale(1.45);opacity:.32}}
+ @keyframes grow{from{transform:scaleX(0)}}
+ @keyframes rise-in{from{opacity:0;translate:0 7px}}
+}

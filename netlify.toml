@@ -1,0 +1,6 @@
+[build]
+  command = "npm --prefix frontend ci && npm run build"
+  publish = "site"
+
+[build.environment]
+  NODE_VERSION = "24"

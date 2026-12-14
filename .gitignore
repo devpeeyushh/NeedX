@@ -1,0 +1,35 @@
+# Ignore the Python Cache
+__pycache__/
+*.pyc
+
+# Ignore the Database (Everyone generates their own locally)
+*.db
+vitalgrid.db
+
+# Ignore VS Code workspace settings
+.vscode/
+
+# Ignore Mac OS hidden files (if your teammates use Mac)
+.DS_Store
+
+VitalGrid
+
+Proto-Frontend/node_modules
+
+Proto-Frontend//src
+# Local dependencies and generated site
+.venv/
+frontend/node_modules/
+frontend/dist/
+
+# Local builds, logs and screenshots
+/site/
+/NeedX.html
+/artifacts/
+/view*.png
+*.log
+.env
+.env.*
+# Archived implementations outside the deployable project
+/legacy/
+/backend/

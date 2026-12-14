@@ -1,0 +1,42 @@
+# NeedX
+
+Open NeedX.html in Chrome for an offline demo, or follow [the deployment guide](DEPLOYMENT.md) to publish the site. No Python, database server or API key is required.
+
+## Run locally
+
+Use Node.js 24 and open PowerShell in the NeedX project folder. On a fresh checkout, run the setup command first.
+
+    npm.cmd run setup
+    npm.cmd run dev
+
+Visit http://127.0.0.1:5173 or the address printed in the terminal. Refresh after edits. Restart after changing the HTML or sample database. Stop with Ctrl+C.
+
+    npm.cmd run build
+    npm.cmd run preview
+
+The build produces site/ and NeedX.html. Production preview normally runs at http://127.0.0.1:4173. On macOS or Linux use npm in place of npm.cmd.
+
+    npm.cmd test
+
+With Google Chrome installed, this rebuilds production and starts a temporary test server. Screenshots and performance measurements go into artifacts/. See [QA.md](QA.md).
+
+## Demo walkthrough
+
+- Open / for the English introduction. Enter or skip it once per session. Replay using /?replay=1. Move the pointer through the particle streams to deflect them. Use the footer control to pause or resume motion. Sound off toggles a quiet synthesized chord that fades out on entry. Skip introduction and reduced motion bypass the zoom.
+- Go straight to /home for the 3D network. Drag horizontally to orbit, use the zoom controls and select a building or choose a hospital by name. Explore network opens the most urgent facility. View inventory takes you to Command Center.
+- Use Critical tour and the arrows to inspect the lowest reserves. The sun and moon switch terrain lighting. Rings identify at-risk and critical facilities. Trucks trace suggested or simulated supply movements. The ambulance in Cascade illustrates redirected demand. These are schematic paths, with no vehicle tracking.
+- Scroll or use the numbered chapter buttons to follow the oxygen comparison with seed 42. The first view shows eligible donor routes for current sample balances. The later chapters show oxygen-only snapshots. Inspecting a hospital returns to current balances. Skip story leads to the scenario shortcuts.
+- Three.js renders the hospital coordinates over a Natural Earth coastline. Elevation and building forms are illustrative. WebGL 2 is optional. The SVG fallback retains hospital selection, route display and the chapter controls.
+- In Command Center, search or filter hospitals, inspect shortage alerts and inventory, then choose a donor and apply a demo transfer. Reload to confirm the saved balance. Reset inventory restores the sample.
+- The Command Center ticker cycles through facilities with low reserves. Select a name for details. Heatmap emphasizes clusters of low reserves. Press Ctrl+K or Cmd+K to search hospitals or commands. Compare shows two facilities side by side with bars capped at 30 days. Export CSV saves the entire sample inventory. Export both saves every supply for the selected pair even when filtering.
+- In Simulator, choose oxygen shortage, coastal flooding or disrupted deliveries. Flooding removes the selected share of each supply in the chosen latitude band, rounding remaining units down. The additional delay shifts supplier arrivals in that band or across the network for disrupted deliveries. These are illustrative stress tests. Neither setting changes saved stock.
+- Open /simulator?scenario=flood&preview=12 to start paused on day 12. Compare both policies together or examine one map. The pink and lilac bars count demand shifts without transfers and stock movements with transfers respectively. Click a day to pause there. Present expands playback, and Escape exits. Reduced motion starts paused.
+- How it works explains the forecasts, spillover, transfer rules and comparison metrics.
+
+## Data
+
+The [sample database](data/README.md) contains 74 synthetic facilities, 50 supplies and 3,700 records. Every visitor has an independent inventory saved in browser storage. Use one tab for transfers. Clearing site data resets balances. Simulations leave saved stock unchanged.
+
+The JavaScript model uses seeded random draws. Results repeat within this app and can differ from the original Python model. Simulated donors retain more than 21 days of cover. Manual transfers keep at least 30 days. These assumptions are for demonstration only. The map uses bundled Natural Earth geometry.
+
+
