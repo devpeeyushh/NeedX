@@ -11,3 +11,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 import './studio.css'
 import './operations.css'
 import './playback.css'
+import './theme.css'

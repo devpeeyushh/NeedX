@@ -34,7 +34,6 @@ td:last-child .outcome-bar{background:var(--accent)}
 .playback.presenting,.playback:fullscreen{position:fixed;inset:0;z-index:1000;overflow:auto;background:white;width:100%;height:100dvh;max-width:none;border:0;border-radius:0;margin:0}
 body:has(.presenting){overflow:hidden}
 .presenting .sim-map{height:clamp(280px,calc(100dvh - 400px),900px)}
-.cursor-light{position:fixed;top:0;left:0;width:340px;height:340px;pointer-events:none;background:radial-gradient(circle,#67efe91c,transparent 69%);z-index:100;opacity:0;transition:opacity .25s}
 @media(max-width:1000px){
  .simulation .scenario-options{grid-template-columns:1fr}
  .simulation .scenario-option{padding:10px}

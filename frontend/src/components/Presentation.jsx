@@ -1,4 +1,4 @@
-import {useEffect,useState,useRef} from 'react'
+import {useEffect,useState} from 'react'
 import {Maximize,Minimize} from 'lucide-react'
 
 export function Counter({value}){
@@ -53,14 +53,12 @@ export function EventStrip({result,day,jump}){
 }
 
 export function Effects(){
- const light=useRef()
  useEffect(()=>{
   const media=matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)')
   let active
   function reset(){
    if(active)active.style.removeProperty('translate')
    active=null
-   light.current.style.opacity=0
   }
   function move(e){
    if(!media.matches)return reset()
@@ -71,12 +69,10 @@ export function Effects(){
     const r=active.getBoundingClientRect()
     active.style.translate=(e.clientX-r.left-r.width/2)*.045+'px '+(e.clientY-r.top-r.height/2)*.12+'px'
    }
-   light.current.style.transform='translate('+(e.clientX-170)+'px,'+(e.clientY-170)+'px)'
-   light.current.style.opacity=e.target.closest('.story,.intro,.site-header,.sim-map')?1:0
   }
   document.addEventListener('pointermove',move)
   document.documentElement.addEventListener('pointerleave',reset)
   return ()=>{document.removeEventListener('pointermove',move);document.documentElement.removeEventListener('pointerleave',reset)}
  },[])
- return <div ref={light} className="cursor-light" aria-hidden="true"/>
+ return null
 }

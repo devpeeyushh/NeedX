@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowRight, FlaskConical, Pause, Play, RotateCcw, X } from 'lucide-react'
 import { compareSimulation } from '../api/simulate'
 import {Counter,Present,EventStrip} from './Presentation'
+import ThemeToggle from './ThemeToggle'
 import MapLegend from './MapLegend'
 import { Status } from './Status'
 import { SCENARIOS } from '../data/scenarios'
@@ -169,7 +170,7 @@ export default function CascadeSimulator() {
   }
 
   return <section className="wrap workspace simulation">
-    <div className="page-heading"><div><h1>Cascade Simulator</h1><p>Run the same 30-day scenario with and without hospital stock transfers.</p></div><a href="/how-it-works" className="button button-secondary">How it works <ArrowRight size={16} /></a></div>
+    <div className="page-heading"><div><h1>Cascade Simulator</h1><p>Run the same 30-day scenario with and without hospital stock transfers.</p></div><div className="workspace-actions"><ThemeToggle/><a href="/how-it-works" className="button button-secondary">How it works <ArrowRight size={16} /></a></div></div>
     <form className="surface scenario-setup" onSubmit={start}>
       <fieldset disabled={loading}>
         <legend>Choose a scenario</legend>

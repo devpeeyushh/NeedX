@@ -1,0 +1,47 @@
+.workspace-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;max-width:100%}
+.workspace-actions button,.workspace-actions a{min-height:44px}
+@media(max-width:1000px){.page-heading{flex-wrap:wrap}}
+@media(max-width:420px){.workspace-actions .button{padding-inline:10px;font-size:.8rem}}
+
+:root.workspace-dark{
+ color-scheme:dark;
+ --wash:var(--night);
+ --surface:#11181e;
+ --edge:#314146;
+ --ink:var(--paper);
+ --muted:#b1bfc4;
+ --accent:var(--ice);
+ --accent-soft:#163636;
+ --safe:#82dfbc;
+ --warning:#ffca77;
+ --critical:#ff9db1;
+ --map-water:#101c28;
+}
+.workspace-dark :is(footer,.skip,.dashboard-stat,.surface,.button-secondary,.select-filter,.ops-actions,.search,.icon-button,.reserve,.donor-options button,.inventory-dialog,.playback.presenting,.playback:fullscreen){
+ background:var(--surface)
+}
+.workspace-dark :is(select,input:not([type=range],[type=radio]),.facility-detail,thead th,.segmented){
+ background:var(--wash);color:var(--ink)
+}
+.workspace-dark .search input{background:transparent}
+.workspace-dark input::placeholder{color:var(--muted)}
+.workspace-dark .facility-list button:not(.button){background:var(--surface);border-color:var(--edge)}
+.workspace-dark .facility-list button:not(.button):is(:hover,[aria-pressed=true]),
+.workspace-dark .simulation .scenario-option.chosen,
+.workspace-dark .donor-options button[aria-pressed=true],
+.workspace-dark .icon-button:hover{background:var(--accent-soft)}
+.workspace-dark :is(.button-primary,.ops-actions button[aria-pressed=true]){background:var(--accent);color:var(--night)}
+.workspace-dark .button-primary:hover{background:#c6fff7}
+.workspace-dark :is(.demo-label,.status-safe,.tone-safe){background:#14362f;color:var(--safe);border-color:#275049}
+.workspace-dark :is(.status-critical,.tone-critical,.notice){background:#411f2a;color:var(--critical)}
+.workspace-dark :is(.status-warning,.tone-warning){background:#382b17;color:var(--warning)}
+.workspace-dark .result-outcome,.workspace-dark .success-text{color:var(--accent)}
+.workspace-dark .error-text{color:var(--critical)}
+.workspace-dark :is(th,td){border-color:var(--edge)}
+.workspace-dark .chart-block line:not(.chart-cursor){stroke:var(--edge)}
+.workspace-dark .chart-series circle{stroke:var(--surface)}
+.workspace-dark .stock-track{background:var(--edge)}
+.workspace-dark .inventory-dialog::backdrop{background:#010509bc}
+.workspace-dark :focus-visible{outline-color:var(--accent)}
+.workspace-dark .brand-icon{color:var(--night)}
+.workspace-dark .site-header .brand-icon{color:var(--ice)}

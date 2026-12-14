@@ -15,7 +15,7 @@ try {
       if (match) { clearTimeout(timeout); resolve(match[1]) }
     })
   })
-  for (const script of ['standalone.test.js', 'flow.test.js', 'network.test.js', 'operations.test.js', 'presentation.test.js', 'audit.js', 'release.test.js']) {
+  for (const script of ['standalone.test.js', 'flow.test.js', 'network.test.js', 'operations.test.js', 'theme.test.js', 'presentation.test.js', 'audit.js', 'release.test.js']) {
     await new Promise((resolve, reject) => {
       const child = spawn(process.execPath, [script], { stdio: 'inherit', env: { ...process.env, PORT: port } })
       child.on('error', reject)

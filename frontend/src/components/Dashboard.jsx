@@ -6,6 +6,7 @@ import { STATUS } from '../utils/status'
 import { Status } from './Status'
 import CommandMap from './CommandMap'
 import Operations, { Gauge } from './Operations'
+import ThemeToggle from './ThemeToggle'
 import MapLegend from './MapLegend'
 
 const severityOrder = { critical: 0, warning: 1, safe: 2 }
@@ -27,7 +28,7 @@ function Inventory({ hospital, onClose }) {
     }}>
     <header className="surface-head"><div><h2 id="inventory-title">Facility inventory</h2><p>{hospital.name}</p></div><button className="icon-button" aria-label="Close inventory" onClick={() => dialog.current.close()}><X size={21} /></button></header>
     <label className="search inventory-search"><Search size={17} /><input type="search" placeholder="Search supplies" aria-label="Search supplies" value={query} onChange={e => setQuery(e.target.value)} /></label>
-    <div className="table-scroll"><table>
+    <div className="table-scroll" tabIndex={0} role="region" aria-label="Stock by supply"><table>
       <thead><tr><th scope="col">Supply</th><th scope="col">Stock</th><th scope="col">Days remaining</th></tr></thead>
       <tbody>{entries.map(([name, item]) => <tr key={name}><th scope="row">{name}</th><td>{item.stock.toLocaleString()} {item.unit}</td><td>{item.days}<Gauge days={item.days}/></td></tr>)}
       {!entries.length && <tr><td colSpan={3}>No matching supplies.</td></tr>}</tbody>
@@ -153,7 +154,7 @@ export default function Dashboard() {
   }
 
   return <section className="wrap workspace">
-    <div className="page-heading"><div><h1>Command Center</h1><p>Track inventory risk and find nearby hospitals with surplus stock.</p></div><a className="button button-secondary" href="/simulator">Open simulator <ArrowRight size={16} /></a></div>
+    <div className="page-heading"><div><h1>Command Center</h1><p>Track inventory risk and find nearby hospitals with surplus stock.</p></div><div className="workspace-actions"><ThemeToggle/><a className="button button-secondary" href="/simulator">Open simulator <ArrowRight size={16} /></a></div></div>
     <div className="dashboard-stats">
       {[['Facilities', hospitals.length, Building2, ''], ['Stable', counts.safe, CircleCheck, 'safe'], ['At risk', counts.warning, Activity, 'warning'], ['Critical', counts.critical, AlertCircle, 'critical']].map(([label, value, Icon, tone]) =>
         <div key={label} className="dashboard-stat"><span className={`surface-icon tone-${tone}`}><Icon size={20} /></span><div><span>{label}</span><strong>{loading && !hospitals.length ? '–' : value}</strong></div></div>)}
