@@ -1,3 +1,7 @@
+.method-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.method-toolbar .back-link{margin:0;min-height:44px}
+.method-toolbar .theme-toggle{min-height:44px}
+.workspace-dark .method-step{background:var(--surface)}
 .workspace-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;max-width:100%}
 .workspace-actions button,.workspace-actions a{min-height:44px}
 @media(max-width:1000px){.page-heading{flex-wrap:wrap}}

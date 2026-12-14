@@ -1,6 +1,7 @@
 import {Effects} from './components/Presentation'
 import Ambience from './components/Ambience'
 import ParticleFlow from './components/ParticleFlow'
+import ThemeToggle from './components/ThemeToggle'
 import FlowCopy from './components/FlowCopy'
 import {Pause,Play} from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -45,7 +46,7 @@ const steps = [
 
 function Methodology() {
   return <div className="wrap methodology">
-    <a href="/home" className="back-link"><ChevronRight size={14} /> Overview</a>
+    <div className="method-toolbar"><a href="/home" className="back-link"><ChevronRight size={14} /> Overview</a><ThemeToggle/></div>
     
     <h1>How NeedX works</h1>
     <p className="page-intro">A supply-chain model for exploring stockouts, demand spillover, and stock sharing across a synthetic hospital network.</p>
