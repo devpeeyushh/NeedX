@@ -19,3 +19,9 @@ data/history.csv has no header. Each row contains a facility ID, medicine ID and
 Open /docs and use Authorize with the issued key. Keys expire in seven days. Reissuing for the same username invalidates the previous key. Revoke with python -m app.readers revoke analyst. Each reader sees the entire synthetic network. Store keys privately and use HTTPS outside loopback.
 
 The /api/v1 routes provide network, alerts, recommendations/{facility_id} and history/{facility_id}/{medicine_id}. The forecast still uses the most recent seven days with weights 1,1,2,2,4,4,6. The 90-day history is available for analysis. No stock write endpoints exist.
+
+## Shared Command Center
+
+Build the frontend from the project root with npm run setup and npm run build before starting FastAPI. Open http://127.0.0.1:8000/dashboard?shared=1 and paste the reader key into the form. The key stays in memory until a reload or disconnect. Revocation takes effect on the next request. Refresh fetches the latest balances. The regular /dashboard route, Simulator, network story and offline file still use browser-local demo data.
+
+For the integration test, start Uvicorn on port 8017 against a seeded test database. With the Python environment active and DATABASE_URL set, run node shared.test.js from frontend. The test creates and revokes an isolated reader.

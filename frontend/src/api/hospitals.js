@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from './client'
 
-export async function fetchHospitals(signal, includeInventory) {
-  const data = await apiFetch(includeInventory ? '/network' : '/network?include_inventory=false', { signal })
+export async function fetchHospitals(signal, includeInventory, request = apiFetch) {
+  const data = await request(includeInventory ? '/network' : '/network?include_inventory=false', { signal })
   return data.nodes.map(node => ({
     id: node.id,
     name: node.name,
@@ -16,18 +16,18 @@ export async function fetchHospitals(signal, includeInventory) {
   }))
 }
 
-export function useNetwork({ includeInventory = true } = {}) {
+export function useNetwork({ includeInventory = true, request = apiFetch } = {}) {
   const [state, setState] = useState({ hospitals: [], loading: true, error: '' })
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    fetchHospitals(controller.signal, includeInventory)
+    fetchHospitals(controller.signal, includeInventory, request)
       .then(hospitals => setState({ hospitals, loading: false, error: '' }))
       .catch(error => {
         if (!controller.signal.aborted) setState(current => ({ ...current, loading: false, error: error.message }))
       })
     return () => controller.abort()
-  }, [includeInventory, revision])
+  }, [includeInventory, revision, request])
 
   return {
     ...state,
@@ -38,8 +38,8 @@ export function useNetwork({ includeInventory = true } = {}) {
   }
 }
 
-export function fetchRecommendation(hospitalId, signal) {
-  return apiFetch(`/recommendations/${hospitalId}`, { signal })
+export function fetchRecommendation(hospitalId, signal, request = apiFetch) {
+  return request(`/recommendations/${hospitalId}`, { signal })
 }
 
 export function applyIntervention(hospitalId, action) {

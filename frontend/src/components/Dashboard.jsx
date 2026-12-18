@@ -36,7 +36,7 @@ function Inventory({ hospital, onClose }) {
   </dialog>
 }
 
-function HospitalDetail({ hospital, onClose, onDonor, onApplied }) {
+function HospitalDetail({ source, hospital, onClose, onDonor, onApplied }) {
   const [recommendation, setRecommendation] = useState(null)
   const [donorId, setDonorId] = useState(null)
   const [request, setRequest] = useState({ busy: false, error: '', success: '' })
@@ -49,11 +49,11 @@ function HospitalDetail({ hospital, onClose, onDonor, onApplied }) {
     const controller = new AbortController()
     setRecommendation(null)
     setRecommendError('')
-    fetchRecommendation(hospital.id, controller.signal).then(setRecommendation).catch(error => {
+    fetchRecommendation(hospital.id, controller.signal, source).then(setRecommendation).catch(error => {
       if (!controller.signal.aborted) setRecommendError(error.message)
     })
     return () => controller.abort()
-  }, [hospital, recommendRevision])
+  }, [hospital, recommendRevision, source])
 
   async function transfer(donor) {
     setRequest({ busy: true, error: '', success: '' })
@@ -92,7 +92,7 @@ function HospitalDetail({ hospital, onClose, onDonor, onApplied }) {
           onClick={() => { setDonorId(option.donor_id); onDonor(option.donor_id) }}>
           <strong>{option.donor_name}</strong><span>{option.distance_km} km · {option.recommended_transfer_units.toLocaleString()} units</span>
         </button>)}</div>
-        {donor && <button className="button button-primary" disabled={request.busy} onClick={() => transfer(donor)}>{request.busy ? 'Applying…' : 'Apply demo transfer'}</button>}
+        {source === apiFetch && donor && <button className="button button-primary" disabled={request.busy} onClick={() => transfer(donor)}>{request.busy ? 'Applying…' : 'Apply demo transfer'}</button>}
       </>}
     </div>}
     {request.error && <p className="error-text" role="alert">{request.error}</p>}
@@ -102,9 +102,59 @@ function HospitalDetail({ hospital, onClose, onDonor, onApplied }) {
 }
 
 export default function Dashboard() {
+  const [source, setSource] = useState(null)
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (window.needxSample || new URLSearchParams(location.search).get('shared') !== '1') {
+    return <InventoryDashboard source={apiFetch} />
+  }
+
+  async function connect(event) {
+    event.preventDefault()
+    const key = event.currentTarget.elements.key.value.trim()
+    event.currentTarget.reset()
+    setBusy(true)
+    setMessage('')
+    async function read(path, {signal} = {}) {
+      const response = await fetch('/api/v1' + path, {
+        signal, redirect: 'error', headers: {Authorization: 'Bearer ' + key}
+      })
+      if (response.status === 401) {
+        setSource(null)
+        setMessage('Invalid or expired reader key.')
+        throw new Error('Access denied')
+      }
+      if (!response.ok) throw new Error('Shared inventory unavailable.')
+      return response.json()
+    }
+    try {
+      await read('/network?include_inventory=false')
+      setSource(() => read)
+    } catch (error) {
+      if (error.message !== 'Access denied') setMessage('Cannot reach the shared API. Open the dashboard on the backend server.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (source) return <InventoryDashboard source={source} disconnect={() => setSource(null)} />
+  return <section className="wrap workspace">
+    <div className="page-heading"><div><h1>Shared inventory</h1><p>Read-only access to the synthetic hospital network.</p></div><ThemeToggle /></div>
+    <form className="surface scenario-setup" onSubmit={connect}>
+      <div className="run-row">
+        <label className="search">Reader key<input type="password" name="key" autoComplete="off" required /></label>
+        <button className="button button-primary" disabled={busy}>{busy ? 'Connecting…' : 'Connect'}</button>
+        <a className="text-link" href="/dashboard">Open browser demo</a>
+      </div>
+      {message && <p role="alert" className="error-text">{message}</p>}
+    </form>
+  </section>
+}
+
+function InventoryDashboard({source, disconnect}) {
   const [heat,setHeat] = useState(false)
   const [resetError, setResetError] = useState('')
-  const { hospitals, loading, error, refresh } = useNetwork()
+  const { hospitals, loading, error, refresh } = useNetwork({request: source})
   const [alerts, setAlerts] = useState([])
   const [alertsRevision, setAlertsRevision] = useState(0)
   const [alertsError, setAlertsError] = useState('')
@@ -132,11 +182,11 @@ export default function Dashboard() {
     if (loading || error) return
     const controller = new AbortController()
     setAlertsError('')
-    apiFetch('/alerts', { signal: controller.signal }).then(data => {
+    source('/alerts', { signal: controller.signal }).then(data => {
       setAlerts(data.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]))
     }).catch(error => { if (!controller.signal.aborted) setAlertsError(error.message) })
     return () => controller.abort()
-  }, [loading, error, hospitals, alertsRevision])
+  }, [loading, error, hospitals, alertsRevision, source])
 
   function select(id, trigger) {
     setDonorId(null)
@@ -155,6 +205,11 @@ export default function Dashboard() {
 
   return <section className="wrap workspace">
     <div className="page-heading"><div><h1>Command Center</h1><p>Track inventory risk and find nearby hospitals with surplus stock.</p></div><div className="workspace-actions"><ThemeToggle/><a className="button button-secondary" href="/simulator">Open simulator <ArrowRight size={16} /></a></div></div>
+    {disconnect && <div className="surface surface-head">
+      <p>PostgreSQL · Read-only synthetic inventory. Other pages use the browser demo.</p>
+      <button className="button button-secondary" onClick={refresh} disabled={loading}>Refresh</button>
+      <button className="button button-secondary" onClick={disconnect}>Disconnect</button>
+    </div>}
     <div className="dashboard-stats">
       {[['Facilities', hospitals.length, Building2, ''], ['Stable', counts.safe, CircleCheck, 'safe'], ['At risk', counts.warning, Activity, 'warning'], ['Critical', counts.critical, AlertCircle, 'critical']].map(([label, value, Icon, tone]) =>
         <div key={label} className="dashboard-stat"><span className={`surface-icon tone-${tone}`}><Icon size={20} /></span><div><span>{label}</span><strong>{loading && !hospitals.length ? '–' : value}</strong></div></div>)}
@@ -168,7 +223,7 @@ export default function Dashboard() {
         <div className="map-footer"><MapLegend />{heat&&<p className="heat-key">Larger pink areas mark critical reserves of 3 days or less. Amber marks up to 7 days. Select a pin for stock details.</p>}</div>
       </section>
       <aside className="surface hospital-sidebar" ref={side} aria-label="Hospital information">
-        {selected && <HospitalDetail key={selected.id} hospital={selected} onClose={() => select(null)} onDonor={setDonorId} onApplied={refresh} />}
+        {selected && <HospitalDetail source={source} key={selected.id} hospital={selected} onClose={() => select(null)} onDonor={setDonorId} onApplied={refresh} />}
         <div className="sidebar-tabs" aria-label="Hospital views">
           <button aria-pressed={tab === 'facilities'} onClick={() => setTab('facilities')}>Facilities <span>{hospitals.length}</span></button>
           <button aria-pressed={tab === 'alerts'} onClick={() => setTab('alerts')}>Shortage alerts <span>{alerts.length}</span></button>
@@ -189,11 +244,11 @@ export default function Dashboard() {
         </div>}
       </aside>
     </div>
-  <div className="demo-reset">Demo transfers stay in this browser.<button className="button button-secondary" onClick={()=>{
+  {!disconnect && <div className="demo-reset">Demo transfers stay in this browser.<button className="button button-secondary" onClick={()=>{
     if(!confirm('Restore all sample stock and undo your demo transfers?'))return
     try { resetInventory(); setResetError(''); select(null); refresh() }
     catch(error) { setResetError(error.message) }
-  }}>Reset inventory</button></div>{resetError && <p className="error-text" role="alert">{resetError}</p>}</section>
+  }}>Reset inventory</button></div>}{resetError && <p className="error-text" role="alert">{resetError}</p>}</section>
 }
 
 
