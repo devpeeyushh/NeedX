@@ -31,3 +31,21 @@ For the integration test, start Uvicorn on port 8017 against a seeded test datab
 Run python -m app.staff 1 to issue a single-use administrator invitation for hospital 1, or python -m app.staff new to authorize a new synthetic hospital. Share the invitation privately. Invitations expire after 24 hours. Administrators can invite managers and viewers for their own hospital. Sessions expire after eight hours. Use only synthetic data and local test credentials. Serve over HTTPS beyond loopback.
 
 New facilities start with zero balances for the catalog. They are excluded from the forecast network until consumption history is available. Run the fixture tests on a fresh test database before onboarding new facilities or changing balances.
+
+## Phase 2 hospital workspace
+
+Use /staff on the FastAPI server. The static Vercel demo has no staff authentication. Register with an invitation and a unique test password of 12 to 128 characters. Select New hospital only with a new hospital code. Use a separate browser profile to test another hospital at the same time.
+
+| Role | Access |
+| --- | --- |
+| Viewer | Own hospital inventory, movements and participating transfers |
+| Inventory manager | Viewer access plus receipts, usage, losses, requests, cancellation, dispatch and receipt confirmation |
+| Hospital administrator | Manager access plus approval, rejection and staff invitations |
+
+Staff actions operate on one hospital per account. Use Refresh to fetch changes made by other staff. Stock adjustments require a reason. Each movement records the actor, date, quantity and resulting balance. The shared forecast uses available stock after reservations and the historical sample demand. New usage entries stay in the movement ledger and do not change historical training data.
+
+A recipient requests whole units from a donor. Only a donor administrator can approve or reject. Approval reserves stock, dispatch removes it from the donor, and receipt credits the recipient. The recipient may cancel before dispatch. Cancellation releases any reservation. Manual approvals check availability. The demo recommendation reserve is advisory for this manual workflow.
+
+For end-to-end tests use a separate fresh database and the same server as the shared dashboard test. Set NEEDX_TEST_DB=1 and run node staff.test.js from frontend. This test creates synthetic accounts and changes stock. Never use it with a database you want to keep unchanged.
+
+This is a local demonstration. Before external operation add identity verification, account recovery, sign-in throttling, a deployment-specific access review and backup procedures. Do not enter patient information.

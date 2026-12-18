@@ -11,6 +11,7 @@ import BrandMark from './components/BrandMark'
 
 
 
+const Staff = lazy(() => import('./components/Staff'))
 const Home = lazy(() => import('./components/Network'))
 const Dashboard = lazy(() => import('./components/Dashboard'))
 const CascadeSimulator = lazy(() => import('./components/CascadeSimulator'))
@@ -68,7 +69,7 @@ export default function App() {
   }
   const [phase,setPhase]=useState(path==='/'?'intro':'site')
   if(phase!=='intro'&&path==='/')path='/home'
-  const page = links.find(([href]) => href === path)
+  const page = path==='/staff' ? ['/staff','Hospital workspace'] : links.find(([href]) => href === path)
   useEffect(() => { document.title = path === '/' || path === '/home' ? 'NeedX — Hospital Supply Intelligence' : `${page?.[1] ?? 'Page not found'} · NeedX` }, [path, page])
 
   function enter(skip){
@@ -97,6 +98,7 @@ export default function App() {
     <Header path={path} />
     <main id="main" tabIndex={-1}>
       <Suspense fallback={<p className="wrap route-loading" role="status">Loading page…</p>}>
+      {path === '/staff' && <Staff />}
       {path === '/home' && <Home />}
       {path === '/dashboard' && <Dashboard />}
       {path === '/simulator' && <CascadeSimulator />}

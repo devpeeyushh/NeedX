@@ -1,9 +1,11 @@
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.security import HTTPBearer
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
 
 from app.db import engine
@@ -16,6 +18,12 @@ from app.staff import router as staff_router
 app = FastAPI(title="NeedX synthetic inventory", version="1.0")
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 api = APIRouter(prefix="/api/v1")
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_fields(request: Request, error: RequestValidationError):
+    # Validation errors otherwise echo credentials and invitation codes.
+    return JSONResponse(status_code=422, content={"detail": "Check the submitted fields."})
 
 
 @app.middleware("http")
@@ -83,4 +91,10 @@ app.include_router(transfer_router)
 
 site = Path(__file__).resolve().parents[2] / "site"
 if site.is_dir():
+    @app.get("/staff", include_in_schema=False, response_class=HTMLResponse)
+    @app.get("/dashboard", include_in_schema=False, response_class=HTMLResponse)
+    def workspace():
+        shell = (site / "index.html").read_text(encoding="utf-8")
+        return shell.replace("<head>", '<head><meta name="needx-staff" content="enabled">')
+
     app.mount("/", StaticFiles(directory=site, html=True), name="demo")

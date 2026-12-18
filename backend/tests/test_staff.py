@@ -8,6 +8,9 @@ def test_registration_and_session(database, staff_client):
     c = staff_client
     data = dict(credentials, code=invite(database, 1, "admin"))
     assert c.post(prefix+"/register", json=dict(data, role="admin")).status_code == 422
+    invalid = c.post(prefix+"/register", json=dict(data, password="short"))
+    assert invalid.status_code == 422
+    assert "short" not in invalid.text and data["code"] not in invalid.text
     created = c.post(prefix+"/register", json=data)
     assert created.status_code == 201
     assert "HttpOnly" in created.headers["set-cookie"]

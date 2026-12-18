@@ -204,7 +204,7 @@ function InventoryDashboard({source, disconnect}) {
   }
 
   return <section className="wrap workspace">
-    <div className="page-heading"><div><h1>Command Center</h1><p>Track inventory risk and find nearby hospitals with surplus stock.</p></div><div className="workspace-actions"><ThemeToggle/><a className="button button-secondary" href="/simulator">Open simulator <ArrowRight size={16} /></a></div></div>
+    <div className="page-heading"><div><h1>Command Center</h1><p>Track inventory risk and find nearby hospitals with surplus stock.</p></div><div className="workspace-actions"><ThemeToggle/>{document.querySelector('meta[name="needx-staff"]') && <a className="button button-secondary" href="/staff">Hospital workspace</a>}<a className="button button-secondary" href="/simulator">Open simulator <ArrowRight size={16} /></a></div></div>
     {disconnect && <div className="surface surface-head">
       <p>PostgreSQL · Read-only synthetic inventory. Other pages use the browser demo.</p>
       <button className="button button-secondary" onClick={refresh} disabled={loading}>Refresh</button>

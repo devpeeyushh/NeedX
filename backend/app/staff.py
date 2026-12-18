@@ -71,6 +71,9 @@ def current(request: Request, db=Depends(transaction)):
     """), {"hash": digest(request.cookies.get(cookie, ""))}).mappings().first()
     if not user:
         raise HTTPException(401, "Sign in to your hospital workspace.")
+    expected = request.headers.get("x-staff-id")
+    if expected and expected != str(user.id):
+        raise HTTPException(401, "Account changed in another tab. Sign in again.")
     return dict(user)
 
 
