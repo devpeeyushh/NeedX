@@ -33,7 +33,7 @@ def severity(cover):
 
 def network(db):
     nodes = {r.id: dict(r, full_inventory={}) for r in db.execute(
-        text("SELECT * FROM facilities ORDER BY id")).mappings()}
+        text("SELECT f.* FROM facilities f WHERE EXISTS (SELECT 1 FROM consumption c WHERE c.facility_id=f.id) ORDER BY f.id")).mappings()}
     minimum = {}
     alerts = []
     for row in balances(db):

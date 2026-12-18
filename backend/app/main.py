@@ -9,6 +9,7 @@ from sqlalchemy import text
 from app.db import engine
 from app.inventory import network, recommend
 from app.readers import digest
+from app.staff import router as staff_router
 
 app = FastAPI(title="NeedX synthetic inventory", version="1.0")
 app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -74,6 +75,7 @@ def history(facility_id: int, medicine_id: str, db=Depends(reader)):
 
 
 app.include_router(api)
+app.include_router(staff_router)
 
 site = Path(__file__).resolve().parents[2] / "site"
 if site.is_dir():

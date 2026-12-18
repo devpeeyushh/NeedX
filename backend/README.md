@@ -25,3 +25,9 @@ The /api/v1 routes provide network, alerts, recommendations/{facility_id} and hi
 Build the frontend from the project root with npm run setup and npm run build before starting FastAPI. Open http://127.0.0.1:8000/dashboard?shared=1 and paste the reader key into the form. The key stays in memory until a reload or disconnect. Revocation takes effect on the next request. Refresh fetches the latest balances. The regular /dashboard route, Simulator, network story and offline file still use browser-local demo data.
 
 For the integration test, start Uvicorn on port 8017 against a seeded test database. With the Python environment active and DATABASE_URL set, run node shared.test.js from frontend. The test creates and revokes an isolated reader.
+
+## Hospital accounts
+
+Run python -m app.staff 1 to issue a single-use administrator invitation for hospital 1, or python -m app.staff new to authorize a new synthetic hospital. Share the invitation privately. Invitations expire after 24 hours. Administrators can invite managers and viewers for their own hospital. Sessions expire after eight hours. Use only synthetic data and local test credentials. Serve over HTTPS beyond loopback.
+
+New facilities start with zero balances for the catalog. They are excluded from the forecast network until consumption history is available. Run the fixture tests on a fresh test database before onboarding new facilities or changing balances.
