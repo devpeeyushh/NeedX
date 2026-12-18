@@ -7,7 +7,7 @@ from sqlalchemy import text
 def balances(db):
     # The primary key lets each lateral query read just the last seven observations.
     return db.execute(text("""
-        SELECT i.facility_id, i.medicine_id, m.name, m.unit, i.stock,
+        SELECT i.facility_id, i.medicine_id, m.name, m.unit, i.stock - i.reserved AS stock,
                greatest(1, sum(d.units * weights.w) / 20.0) AS demand
         FROM inventory i JOIN medicines m ON m.id = i.medicine_id
         JOIN LATERAL (
