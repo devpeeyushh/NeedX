@@ -1,3 +1,4 @@
+from math import floor
 import secrets
 
 import pytest
@@ -36,6 +37,7 @@ def test_inventory(reader):
     assert sum(len(n["full_inventory"]) for n in nodes) == 3700
     alerts = client.get("/api/v1/alerts", headers=reader).json()
     assert len(alerts) == 7
+    assert all(" · " in alert["message"] for alert in alerts)
     target = alerts[0]["hospitalId"]
     donors = client.get(f"/api/v1/recommendations/{target}", headers=reader).json()
     assert donors["best_interventions"]
@@ -47,3 +49,15 @@ def test_history(reader):
     history = client.get("/api/v1/history/1/MED_01", headers=reader).json()
     assert [r["units"] for r in history] == load()[1][1, "MED_01"]
     assert client.get("/api/v1/history/1/invalid", headers=reader).status_code == 404
+
+
+def test_forecast_matches_browser_demo(reader):
+    sample, _ = load()
+    nodes = client.get("/api/v1/network", headers=reader).json()["nodes"]
+    inventory = {(node["id"], item["medicine_id"]): item
+                 for node in nodes for item in node["full_inventory"].values()}
+    for facility, medicine, stock, *week in sample["samples"]:
+        item = inventory[facility, medicine]
+        demand = max(1, sum(n * w for n, w in zip(week, [1, 1, 2, 2, 4, 4, 6])) / 20)
+        assert item["stock"] == stock
+        assert item["days"] == floor(stock / demand * 10 + 0.5) / 10

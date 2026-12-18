@@ -50,7 +50,7 @@ def network(db):
         if cover <= 7:
             alerts.append({"id": f"{row.facility_id}-{row.medicine_id}",
                            "hospitalId": row.facility_id, "severity": severity(cover),
-                           "message": f"{row.name} ? {round_tenth(cover):g} days left"})
+                           "message": f"{row.name} · {round_tenth(cover):g} days left"})
     return nodes, alerts
 
 
