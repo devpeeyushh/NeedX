@@ -1,0 +1,49 @@
+import secrets
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.readers import issue, revoke
+from app.seed import load
+
+client = TestClient(app)
+
+
+@pytest.fixture
+def reader():
+    username = secrets.token_hex(12)
+    try:
+        yield {"Authorization": "Bearer " + issue(username)}
+    finally:
+        revoke(username)
+
+
+def test_authentication():
+    path = "/api/v1/alerts"
+    assert client.get(path).status_code == 401
+    name = secrets.token_hex(12)
+    token = issue(name)
+    revoke(name)
+    assert client.get(path, headers={"Authorization": "Bearer " + token}).status_code == 401
+
+
+def test_inventory(reader):
+    response = client.get("/api/v1/network", headers=reader)
+    assert response.headers["cache-control"] == "no-store"
+    nodes = response.json()["nodes"]
+    assert len(nodes) == 74
+    assert sum(len(n["full_inventory"]) for n in nodes) == 3700
+    alerts = client.get("/api/v1/alerts", headers=reader).json()
+    assert len(alerts) == 7
+    target = alerts[0]["hospitalId"]
+    donors = client.get(f"/api/v1/recommendations/{target}", headers=reader).json()
+    assert donors["best_interventions"]
+    assert all(d["donor_id"] != target for d in donors["best_interventions"])
+    assert client.get("/api/v1/recommendations/999", headers=reader).status_code == 404
+
+
+def test_history(reader):
+    history = client.get("/api/v1/history/1/MED_01", headers=reader).json()
+    assert [r["units"] for r in history] == load()[1][1, "MED_01"]
+    assert client.get("/api/v1/history/1/invalid", headers=reader).status_code == 404
