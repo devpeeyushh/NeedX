@@ -2,6 +2,18 @@
 
 Open NeedX.html in Chrome for an offline demo, or follow [the deployment guide](DEPLOYMENT.md) to publish the site. No Python, database server or API key is required.
 
+## Shared inventory preview
+
+The [FastAPI service](backend/README.md) adds an optional read-only PostgreSQL dashboard with 90 days of synthetic usage. The static deployment and offline HTML keep using the seven-day browser demo.
+
+To run both services locally, create a private .env file in this directory with POSTGRES_PASSWORD set to a randomly generated hex string. Keep the same value when reusing the database volume. Then run these commands with Docker Compose.
+
+    docker compose up --build -d
+    docker compose logs api
+    docker compose exec api python -m app.readers issue analyst
+
+Open http://127.0.0.1:8000/dashboard?shared=1 and enter the key. Use docker compose down to stop the services while retaining data.
+
 ## Run locally
 
 Use Node.js 24 and open PowerShell in the NeedX project folder. On a fresh checkout, run the setup command first.
