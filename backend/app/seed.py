@@ -60,6 +60,8 @@ def seed():
                 for (f, m), days in history.items():
                     for day, units in zip(dates, days, strict=True):
                         copy.write_row((f, m, day, units))
+        # The fixture assigns explicit IDs, so nextval has not seen them.
+        db.execute(text("SELECT setval('facility_ids', max(id), true) FROM facilities"))
         db.execute(text("INSERT INTO dataset (fingerprint,first_day) VALUES (:hash,:day)"),
                    {"hash": fingerprint, "day": FIRST_DAY})
     return f"Imported {len(history)} balances and {len(history)*90} observations"

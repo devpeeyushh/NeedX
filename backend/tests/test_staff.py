@@ -28,4 +28,6 @@ def test_new_hospital(database, staff_client):
     assert staff_client.post(prefix+"/register", json=data).status_code == 422
     data["hospital"] = {"name": "Test clinic", "type": "Clinic", "lat": 13, "lon": 75}
     assert staff_client.post(prefix+"/register", json=data).status_code == 201
-    assert staff_client.get(prefix+"/me").json()["hospital"] == "Test clinic"
+    profile = staff_client.get(prefix+"/me").json()
+    assert profile["hospital"] == "Test clinic"
+    assert profile["facility_id"] > 74
