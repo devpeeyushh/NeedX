@@ -137,7 +137,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .scenario-card p { margin-top: 4px; color: var(--muted); line-height: 1.5; font-size: .93rem; }
 .scenario-arrow { color: var(--accent); margin-top: 7px; transition: transform .18s ease; }
 .scenario-card:hover .scenario-arrow { transform: translate(2px, -2px); }
-.route-loading { padding-block: 40px; color: var(--muted); }
+.route-loading { min-height: 100svh; padding-block: 40px; color: var(--muted); }
 footer { background: white; border-top: 1px solid var(--edge); }
 .footer-content { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; min-height: 83px; gap: 18px; padding-block: 16px; }
 .footer-content p, .footer-content > a:last-child { color: var(--muted); font-size: .83rem; }
