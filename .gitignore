@@ -32,4 +32,6 @@ frontend/dist/
 .env.*
 # Archived implementations outside the deployable project
 /legacy/
-/backend/
+/backend/*.py
+/backend/seed_data.json
+.pytest_cache/

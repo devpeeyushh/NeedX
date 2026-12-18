@@ -1,0 +1,1 @@
+"""NeedX shared synthetic inventory."""
