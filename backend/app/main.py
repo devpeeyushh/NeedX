@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.db import engine
+from app.transfers import router as transfer_router
 from app.stock import router as stock_router
 from app.inventory import network, recommend
 from app.readers import digest
@@ -78,6 +79,7 @@ def history(facility_id: int, medicine_id: str, db=Depends(reader)):
 app.include_router(api)
 app.include_router(staff_router)
 app.include_router(stock_router)
+app.include_router(transfer_router)
 
 site = Path(__file__).resolve().parents[2] / "site"
 if site.is_dir():
