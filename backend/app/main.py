@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
 
 from app.db import engine
-from app.forecast import forecast, window
+from app.forecast import forecast, priorities, window
 from app.live import lifespan, stream
 from app.transfers import Strategy, router as transfer_router
 from app.planning import plan
@@ -58,6 +58,11 @@ def reader(credentials=Depends(HTTPBearer(auto_error=False))):
 def reader_plan(facility_id: int, medicine: str, units: int = Query(gt=0, le=10_000_000),
                 strategy: Strategy = "fewest", db=Depends(reader)):
     return plan(db, facility_id, medicine, units, strategy)
+
+
+@api.get("/priorities")
+def risk_scores(db=Depends(reader)):
+    return priorities(db)
 
 
 @api.get("/forecast/{facility_id}")

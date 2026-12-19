@@ -1,4 +1,5 @@
 """Fit a bounded demand model separately to each supply's observed history."""
+from functools import lru_cache
 from math import ceil, sqrt
 
 from app.inventory import round_tenth, severity
@@ -45,8 +46,14 @@ def signals(history, today, mismatch):
     return alerts
 
 
+@lru_cache(maxsize=4096)
+def trained(series):
+    # Only immutable observations are cached. Never cache live stock or alerts.
+    return (*fit(series), round_tenth(sum(e for _, e, _ in evaluate(series))/4))
+
+
 def predict(history, available, horizon, today=0, mismatch=False):
-    daily, weight = fit(history)
+    daily, weight, error = trained(tuple(history))
     cover = available / daily if daily else None
     need = ceil(daily * horizon - 1e-9)
     alerts = signals(history, today, mismatch)
@@ -56,7 +63,7 @@ def predict(history, available, horizon, today=0, mismatch=False):
     if mismatch:
         risk = max(80, risk)
     return dict(daily=round_tenth(daily), weight=round(weight, 3),
-                weekly_mae=round_tenth(sum(error for _, error, _ in evaluate(history))/4),
+                weekly_mae=error,
                 demand=need, gap=max(0, ceil(need - available)),
                 cover=round_tenth(cover) if daily else None,
                 status=severity(cover) if daily else "safe",

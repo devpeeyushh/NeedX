@@ -54,6 +54,16 @@ def test_reader_plan(reader):
     assert client.post("/api/v1/plans", headers=reader).status_code in (404, 405)
 
 
+def test_priorities(reader):
+    path = "/api/v1/priorities"
+    assert client.get(path).status_code == 401
+    scores = client.get(path, headers=reader).json()
+    assert len(scores) == 74 and all(0 <= value <= 100 for value in scores.values())
+    result = client.get("/api/v1/forecast/2", headers=reader).json()
+    assert result["risk"] == scores["2"] == max(i["adaptive"]["risk"] for i in result["items"])
+    assert "weekly_spike" in result["items"][0]["adaptive"]["alerts"]
+
+
 def test_reader_forecast(reader):
     assert client.get("/api/v1/forecast/1").status_code == 401
     assert client.get("/api/v1/forecast/999", headers=reader).status_code == 404
