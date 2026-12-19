@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
 
 from app.db import engine
+from app.forecast import forecast, window
 from app.live import lifespan, stream
 from app.transfers import router as transfer_router
 from app.stock import router as stock_router
@@ -50,6 +51,14 @@ def reader(credentials=Depends(HTTPBearer(auto_error=False))):
         if not db.scalar(text("SELECT id FROM dataset")):
             raise HTTPException(503, "Synthetic inventory has not been imported")
         yield db
+
+
+@api.get("/forecast/{facility_id}")
+def reader_forecast(facility_id: int, horizon=Depends(window), db=Depends(reader)):
+    result = forecast(db, facility_id, horizon)
+    if not result["items"] and not result["skipped"]:
+        raise HTTPException(404, "Unknown facility")
+    return result
 
 
 @api.get("/map")

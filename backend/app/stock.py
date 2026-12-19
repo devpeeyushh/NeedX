@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
 from app.inventory import map_snapshot
+from app.forecast import forecast, window
 from app.live import publish
 from app.staff import authorize, current, require_header, transaction
 
@@ -22,6 +23,11 @@ class Quantity(BaseModel):
 class Adjustment(Quantity):
     kind: Literal["receipt", "usage", "loss"]
     note: str = Field(min_length=1, max_length=200)
+
+
+@router.get("/forecast")
+def staff_forecast(horizon=Depends(window), user=Depends(current), db=Depends(transaction)):
+    return forecast(db, user["facility_id"], horizon)
 
 
 @router.get("/map")

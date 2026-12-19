@@ -45,6 +45,15 @@ def test_inventory(reader):
     assert client.get("/api/v1/recommendations/999", headers=reader).status_code == 404
 
 
+def test_reader_forecast(reader):
+    assert client.get("/api/v1/forecast/1").status_code == 401
+    assert client.get("/api/v1/forecast/999", headers=reader).status_code == 404
+    result = client.get("/api/v1/forecast/1", headers=reader).json()
+    assert result["horizon"] == 14
+    item = next(i for i in result["items"] if i["id"] == "MED_01")
+    assert item["history"] == load()[1][1, "MED_01"]
+
+
 def test_history(reader):
     history = client.get("/api/v1/history/1/MED_01", headers=reader).json()
     assert [r["units"] for r in history] == load()[1][1, "MED_01"]
