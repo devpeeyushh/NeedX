@@ -12,6 +12,10 @@
 .forecast{margin-bottom:18px;overflow:hidden}
 .forecast-body{display:grid;grid-template-columns:minmax(0,35%) minmax(0,1fr);border-top:1px solid var(--edge)}
 .forecast .table-scroll{max-height:420px;overflow:auto}
+@media(min-width:921px){
+ .forecast-body .table-scroll{contain:size;min-height:360px;max-height:none}
+ .forecast-body thead{position:sticky;top:0;z-index:1;background:var(--wash)}
+}
 .forecast th button{background:none;border:0;color:inherit;text-align:left;font-weight:700;padding:5px 0}
 .forecast th button[aria-pressed=true],.forecast summary{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
 .forecast td{white-space:nowrap}
