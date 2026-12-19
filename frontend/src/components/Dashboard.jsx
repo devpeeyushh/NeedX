@@ -6,6 +6,7 @@ import { STATUS } from '../utils/status'
 import { Status } from './Status'
 import CommandMap from './CommandMap'
 import Operations, { Gauge } from './Operations'
+import {LiveFeed,useLiveFeed} from './LiveFeed'
 import ThemeToggle from './ThemeToggle'
 import MapLegend from './MapLegend'
 
@@ -129,7 +130,7 @@ export default function Dashboard() {
     }
     try {
       await read('/network?include_inventory=false')
-      setSource(() => read)
+      setSource({read, auth:{scope:'reader',key}})
     } catch (error) {
       if (error.message !== 'Access denied') setMessage('Cannot reach the shared API. Open the dashboard on the backend server.')
     } finally {
@@ -137,7 +138,8 @@ export default function Dashboard() {
     }
   }
 
-  if (source) return <InventoryDashboard source={source} disconnect={() => setSource(null)} />
+  if (source) return <InventoryDashboard source={source.read} auth={source.auth} disconnect={() => setSource(null)}
+    expire={()=>{setSource(null);setMessage('Invalid or expired reader key.')}} />
   return <section className="wrap workspace">
     <div className="page-heading"><div><h1>Shared inventory</h1><p>Read-only access to the synthetic hospital network.</p></div><ThemeToggle /></div>
     <form className="surface scenario-setup" onSubmit={connect}>
@@ -151,10 +153,11 @@ export default function Dashboard() {
   </section>
 }
 
-function InventoryDashboard({source, disconnect}) {
+function InventoryDashboard({source, disconnect, auth, expire}) {
   const [heat,setHeat] = useState(false)
   const [resetError, setResetError] = useState('')
   const { hospitals, loading, error, refresh } = useNetwork({request: source})
+  const feed=useLiveFeed(auth,refresh,expire)
   const [alerts, setAlerts] = useState([])
   const [alertsRevision, setAlertsRevision] = useState(0)
   const [alertsError, setAlertsError] = useState('')
@@ -205,6 +208,7 @@ function InventoryDashboard({source, disconnect}) {
 
   return <section className="wrap workspace">
     <div className="page-heading"><div><h1>Command Center</h1><p>Track inventory risk and find nearby hospitals with surplus stock.</p></div><div className="workspace-actions"><ThemeToggle/>{document.querySelector('meta[name="needx-staff"]') && <a className="button button-secondary" href="/staff">Hospital workspace</a>}<a className="button button-secondary" href="/simulator">Open simulator <ArrowRight size={16} /></a></div></div>
+    {disconnect && <LiveFeed feed={feed}/>}
     {disconnect && <div className="surface surface-head">
       <p>PostgreSQL · Read-only synthetic inventory. Other pages use the browser demo.</p>
       <button className="button button-secondary" onClick={refresh} disabled={loading}>Refresh</button>

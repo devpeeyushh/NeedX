@@ -1,4 +1,5 @@
-import {useEffect, useState} from 'react'
+import {LiveFeed,useLiveFeed} from './LiveFeed'
+import {useEffect, useState, useRef, useMemo} from 'react'
 import {Building2, Package, ArrowLeftRight, ClipboardList, RefreshCw, LogOut} from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 
@@ -111,14 +112,24 @@ function Team({run,user}){
   </div>
 }
 
-function Workspace({user,run}){
+function Workspace({user,run,expire}){
   const [tab,setTab] = useState('Inventory')
   const [query,search] = useState('')
   const [data,setData] = useState(null)
   const [saved,notify] = useState('')
+  const latest=useRef(0)
+  const [stale,setStale]=useState(false)
+  const auth=useMemo(()=>({scope:'staff'}),[])
+  const feed=useLiveFeed(auth,()=>refresh().catch(e=>{
+    if(e.status===401)expire()
+    else setStale(true)
+  }),expire)
   async function refresh(){
+    const request=++latest.current
     const [items,hospitals,transfers,history] = await Promise.all(
       ['inventory','hospitals','transfers','movements'].map(path=>api(path,null,user)))
+    if(request!==latest.current)return
+    setStale(false)
     setData({items,hospitals,transfers,history})
   }
   useEffect(()=>{run(refresh)},[])
@@ -138,6 +149,8 @@ function Workspace({user,run}){
   const actionCount=transfers.filter(t=>t.actions.some(a=>a!=='cancel')).length
   const filtered=items.filter(i=>i.name.toLowerCase().includes(query.trim().toLowerCase()))
   return <>
+    <LiveFeed feed={feed}/>
+    {stale&&<p role="alert" className="notice">Update failed. Refresh to retry.</p>}
     <div className="staff-stats">
       {[[Package,'Supplies',items.length],[ClipboardList,'Out of stock',items.filter(i=>!i.available).length],[ArrowLeftRight,'Awaiting action',actionCount]].map(([Icon,title,value])=>
         <div className="dashboard-stat" key={title}><span className="surface-icon"><Icon size={19}/></span><div><span>{title}</span><strong>{value}</strong></div></div>)}
@@ -217,7 +230,7 @@ export default function Staff(){
     </div>
     {error&&<p className="notice" role="alert">{error}</p>}
     <fieldset disabled={busy} aria-busy={busy}>
-      {user?<Workspace key={user.id} user={user} run={run}/>:<Access run={run}/>}
+      {user?<Workspace key={user.id} user={user} run={run} expire={()=>{setUser(null);setError("Session ended. Sign in again.")}}/>:<Access run={run}/>}
     </fieldset>
   </section>
 }
