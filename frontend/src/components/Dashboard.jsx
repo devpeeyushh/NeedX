@@ -8,6 +8,7 @@ import CommandMap from './CommandMap'
 import Operations, { Gauge } from './Operations'
 import {LiveFeed,useLiveFeed} from './LiveFeed'
 import {lazy,Suspense} from 'react'
+const Forecast=lazy(()=>import('./Forecast'))
 const LiveNetwork=lazy(()=>import('./LiveNetwork'))
 import ThemeToggle from './ThemeToggle'
 import MapLegend from './MapLegend'
@@ -159,6 +160,7 @@ function InventoryDashboard({source, disconnect, auth, expire}) {
   const [heat,setHeat] = useState(false)
   const [resetError, setResetError] = useState('')
   const { hospitals, loading, error, refresh } = useNetwork({request: source})
+  const [planning,plan]=useState(false)
   const [atlas,setAtlas]=useState(false)
   const feed=useLiveFeed(auth,refresh,expire)
   const [alerts, setAlerts] = useState([])
@@ -212,11 +214,21 @@ function InventoryDashboard({source, disconnect, auth, expire}) {
   return <section className="wrap workspace">
     <div className="page-heading"><div><h1>Command Center</h1><p>Track inventory risk and find nearby hospitals with surplus stock.</p></div><div className="workspace-actions"><ThemeToggle/>{document.querySelector('meta[name="needx-staff"]') && <a className="button button-secondary" href="/staff">Hospital workspace</a>}<a className="button button-secondary" href="/simulator">Open simulator <ArrowRight size={16} /></a></div></div>
     {disconnect && <LiveFeed feed={feed}/>}
-    {disconnect && <div className="surface surface-head">
+    {disconnect && <div className="surface surface-head shared-actions">
       <p>PostgreSQL · Read-only synthetic inventory. Other pages use the browser demo.</p>
+      <button className="button button-secondary" aria-expanded={planning} onClick={()=>plan(!planning)}>{planning?'Hide forecast':'Forecast'}</button>
       <button className="button button-secondary" aria-expanded={atlas} onClick={()=>setAtlas(!atlas)}>{atlas?'Hide network':'3D network'}</button>
       <button className="button button-secondary" onClick={refresh} disabled={loading}>Refresh</button>
       <button className="button button-secondary" onClick={disconnect}>Disconnect</button>
+    </div>}
+    {planning&&<div className="planning">
+      <select aria-label="Forecast hospital" value={selectedId??''} onChange={e=>{setSelectedId(Number(e.target.value));setDonorId(null)}}>
+        <option value="" disabled>Select a hospital</option>
+        {sorted.map(h=><option value={h.id} key={h.id}>{h.name}</option>)}
+      </select>
+      {selected&&<Suspense fallback={<p>Loading forecast…</p>}>
+        <Forecast key={selected.id} revision={hospitals} load={days=>source('/forecast/'+selected.id+'?horizon='+days)}/>
+      </Suspense>}
     </div>}
     {atlas&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>source('/map')}/></Suspense>}
     <div className="dashboard-stats">

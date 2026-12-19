@@ -41,6 +41,18 @@ try{
   await a.setViewportSize({width:1440,height:900})
   await b.click('.theme-toggle')
   await audit(b,390)
+  for(const [page,width] of [[a,1440],[a,768],[b,390]]){
+    await page.setViewportSize({width,height:900})
+    if(width!==768)await button(page,'Forecast').click()
+    await page.locator('.forecast tbody tr').first().waitFor()
+    assert.equal(await page.locator('.forecast tbody tr').count(),50)
+    await audit(page,'forecast-'+width)
+  }
+  await a.setViewportSize({width:1440,height:900})
+  await button(a,'Inventory').click()
+  await button(b,'7 days').click()
+  await b.getByLabel('Only projected gaps').check()
+  await b.locator('.forecast .status-critical').first().waitFor()
   const map=await a.context().newPage()
   map.on('pageerror',e=>errors.push(e.message))
   map.setDefaultTimeout(15000)

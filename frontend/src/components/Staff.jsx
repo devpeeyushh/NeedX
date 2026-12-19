@@ -1,5 +1,6 @@
 import {LiveFeed,useLiveFeed} from './LiveFeed'
 import {lazy,Suspense} from 'react'
+const Forecast=lazy(()=>import('./Forecast'))
 const LiveNetwork=lazy(()=>import('./LiveNetwork'))
 import {useEffect, useState, useRef, useMemo} from 'react'
 import {Building2, Package, ArrowLeftRight, ClipboardList, RefreshCw, LogOut} from 'lucide-react'
@@ -158,11 +159,14 @@ function Workspace({user,run,expire}){
         <div className="dashboard-stat" key={title}><span className="surface-icon"><Icon size={19}/></span><div><span>{title}</span><strong>{value}</strong></div></div>)}
     </div>
     <div className="staff-row staff-controls">
-      <div className="segmented">{['Inventory','Transfers','History','3D network',...(user.role==='admin'?['Team']:[])].map(label=>
+      <div className="segmented">{['Inventory','Transfers','History','Forecast','3D network',...(user.role==='admin'?['Team']:[])].map(label=>
         <button key={label} aria-pressed={tab===label} onClick={()=>{setTab(label);notify('')}}>{label}</button>)}</div>
       <button className={secondary} onClick={()=>run(refresh)}><RefreshCw size={15}/>Refresh</button>
     </div>
     {saved&&<p role="status" className="success-text">{saved}</p>}
+    {tab==='Forecast'&&<Suspense fallback={<p>Loading forecast…</p>}>
+      <Forecast revision={items} load={days=>api('forecast?horizon='+days,null,user)}/>
+    </Suspense>}
     {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>api('map',null,user)} staff/></Suspense>}
     {tab==='Team'&&<Team run={run} user={user}/>}
     {tab==='History'&&<section className="surface">
