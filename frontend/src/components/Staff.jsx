@@ -115,7 +115,26 @@ function Team({run,user}){
   </div>
 }
 
+function GapAlert({user,items,review}){
+  const [summary,show]=useState(null)
+  useEffect(()=>{
+    let active=true
+    api('forecast?horizon=7',null,user).then(({items:rows})=>{
+      if(active)show(rows.filter(row=>row.gap>0))
+    }).catch(()=>{if(active)show(false)})
+    return ()=>{active=false}
+  },[items,user])
+  if(summary===false)return <p role="alert">Shortage check unavailable. Refresh to retry.</p>
+  return <div role="status">{summary?.length>0&&<div className="gap-alert">
+    <div><strong>7-day supply gap · {summary.length} {summary.length===1?'item':'items'}</strong>
+      <p>{summary[0].name} · {summary[0].gap} {summary[0].unit} short{summary.length>1?' · +'+(summary.length-1)+' more':''}</p>
+    </div>
+    <button className={secondary} onClick={review}>Review gaps</button>
+  </div>}</div>
+}
+
 function Workspace({user,run,expire}){
+  const [review,setReview]=useState(false)
   const [tab,setTab] = useState(new URLSearchParams(location.search).get('view')==='network'?'3D network':'Inventory')
   const [query,search] = useState('')
   const [data,setData] = useState(null)
@@ -154,18 +173,19 @@ function Workspace({user,run,expire}){
   return <>
     <LiveFeed feed={feed}/>
     {stale&&<p role="alert" className="notice">Update failed. Refresh to retry.</p>}
+    {tab!=='Forecast'&&<GapAlert user={user} items={items} review={()=>{setReview(true);setTab('Forecast');notify('')}}/>}
     <div className="staff-stats">
       {[[Package,'Supplies',items.length],[ClipboardList,'Out of stock',items.filter(i=>!i.available).length],[ArrowLeftRight,'Awaiting action',actionCount]].map(([Icon,title,value])=>
         <div className="dashboard-stat" key={title}><span className="surface-icon"><Icon size={19}/></span><div><span>{title}</span><strong>{value}</strong></div></div>)}
     </div>
     <div className="staff-row staff-controls">
       <div className="segmented">{['Inventory','Transfers','History','Forecast','3D network',...(user.role==='admin'?['Team']:[])].map(label=>
-        <button key={label} aria-pressed={tab===label} onClick={()=>{setTab(label);notify('')}}>{label}</button>)}</div>
+        <button key={label} aria-pressed={tab===label} onClick={()=>{setReview(false);setTab(label);notify('')}}>{label}</button>)}</div>
       <button className={secondary} onClick={()=>run(refresh)}><RefreshCw size={15}/>Refresh</button>
     </div>
     {saved&&<p role="status" className="success-text">{saved}</p>}
     {tab==='Forecast'&&<Suspense fallback={<p>Loading forecast…</p>}>
-      <Forecast revision={items} load={days=>api('forecast?horizon='+days,null,user)}/>
+      <Forecast review={review} revision={items} load={days=>api('forecast?horizon='+days,null,user)}/>
     </Suspense>}
     {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>api('map',null,user)} staff/></Suspense>}
     {tab==='Team'&&<Team run={run} user={user}/>}

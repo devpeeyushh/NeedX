@@ -13,16 +13,20 @@ def window(horizon: int = 14):
     return horizon
 
 
+def weekly_errors(history):
+    for start in range(62, 90, 7):
+        actual = sum(history[start:start + 7])
+        predicted = sum(history[:start]) * 7 / start
+        yield start, actual, abs(predicted - actual)
+
+
 def estimate(history, available, horizon):
     # Require a complete window. Missing observations are not zero usage.
     if len(history) != 90:
         return None
     total = sum(history)
     # Four forward tests. Each prediction uses only earlier observations.
-    errors = []
-    for start in range(62, 90, 7):
-        predicted = sum(history[:start]) * 7 / start
-        errors.append(abs(predicted - sum(history[start:start + 7])))
+    errors = [error for _, _, error in weekly_errors(history)]
     required = ceil(total * horizon / 90)
     cover = available * 90 / total if total else None
     return {

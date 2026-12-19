@@ -58,4 +58,12 @@ Serve the UI and API together over HTTPS outside loopback. Forward WebSocket upg
 
 Application transactions publish through PostgreSQL on commit. Direct SQL edits bypass notifications. The browser fetches authenticated snapshots on subscription and reconnection, and polls every 15 seconds during outages. Missed notifications are not replayed. Integration tests exercise a dropped socket, a risk change and the shipment lifecycle on a disposable database.
 
+## Phase 4 supply forecasts
+
+Select **Forecast** in /staff or open /dashboard?shared=1 as a reader, select **Forecast** and choose a hospital. Select a supply to see its 90 daily observations. **Review gaps** opens the staff list filtered to projected 7-day shortfalls. The alert updates with inventory and clears once available stock covers projected usage.
+
+GET /api/v1/staff/forecast uses the staff session's facility. GET /api/v1/forecast/{facility_id} requires a reader key. Both accept horizon=7, 14 (default) or 30. Each estimate needs 90 consecutive days. Multiply mean daily usage by the horizon, round up and subtract stock net of reservations. Positive shortfalls are rounded up to whole units. Incoming shipments count after receipt. Current stock is live but the synthetic usage series is fixed. The existing map still uses the 7-day weighted mean, so risk labels can differ.
+
+Run `python -m app.backtest` from backend with DATABASE_URL configured. For each series, predict the final four weeks one at a time using only earlier observations (62, 69, 76 and 83 days). The panel reports mean absolute weekly error in supply units. Across 14,800 synthetic predictions the sum of absolute errors divided by total recorded usage was 3.73% for the expanding mean and 5.42% for the weighted 7-day baseline. This aggregate weights high-volume supplies heavily and combines different units. It does not establish performance for individual hospitals, longer horizons or real data.
+
 This is a local demonstration. Before external operation add identity verification, account recovery, sign-in throttling, a deployment-specific access review and backup procedures. Do not enter patient information.

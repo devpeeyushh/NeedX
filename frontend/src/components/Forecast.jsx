@@ -22,9 +22,9 @@ function Usage({item}){
   </div>
 }
 
-export default function Forecast({load,revision}){
-  const [days,windowSize]=useState(14)
-  const [gaps,filter]=useState(false)
+export default function Forecast({load,revision,review=false}){
+  const [days,windowSize]=useState(review?7:14)
+  const [gaps,filter]=useState(review)
   const [choice,focus]=useState(null)
   const [result,update]=useState(null)
   const [error,failed]=useState(false)
@@ -45,7 +45,7 @@ export default function Forecast({load,revision}){
   const selected=visible.find(i=>i.id===choice)||visible[0]
   return <section className="surface forecast" aria-label="Supply forecast">
     <header className="surface-head">
-      <div><h2>Supply forecast</h2><p role="status">{ready?shortages.length+' of '+items.length+' supplies have a projected gap':'Loading forecast…'}</p></div>
+      <div><h2>Supply forecast</h2><p role="status">{ready?shortages.length+' of '+items.length+' supplies have a projected gap':error?'':'Loading forecast…'}</p></div>
       <div className="segmented">{[7,14,30].map(n=><button key={n} aria-pressed={days===n} onClick={()=>windowSize(n)}>{n} days</button>)}</div>
     </header>
     {error&&<p className="notice" role="alert">Forecast unavailable. Estimates may be outdated. <button className="button button-secondary" onClick={()=>retry(n=>n+1)}>Retry</button></p>}
@@ -58,7 +58,7 @@ export default function Forecast({load,revision}){
           <table><thead><tr><th>Supply</th><th>Available</th><th>Usage</th><th>Gap</th><th>Cover</th></tr></thead>
           <tbody>{visible.map(i=><tr key={i.id}>
             <th scope="row"><button aria-pressed={i.id===selected.id} onClick={()=>focus(i.id)}>{i.name}</button><br/><small>{i.unit}</small></th>
-            <td>{i.available}</td><td>{i.demand}</td><td><strong>{i.gap}</strong></td>
+            <td data-label="Available">{i.available}</td><td data-label="Usage">{i.demand}</td><td data-label="Gap"><strong>{i.gap}</strong></td>
             <td>{i.cover===null?'No usage':<><Status value={i.status}/><br/>{i.cover} days</>}</td>
           </tr>)}</tbody></table>
         </div>

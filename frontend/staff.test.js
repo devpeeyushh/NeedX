@@ -50,9 +50,13 @@ try{
   }
   await a.setViewportSize({width:1440,height:900})
   await button(a,'Inventory').click()
-  await button(b,'7 days').click()
-  await b.getByLabel('Only projected gaps').check()
+  await button(b,'Inventory').click()
+  await button(b,'Review gaps').click()
+  assert.equal(await button(b,'7 days').getAttribute('aria-pressed'),'true')
+  assert.ok(await b.getByLabel('Only projected gaps').isChecked())
   await b.locator('.forecast .status-critical').first().waitFor()
+  assert.ok(await b.locator('.forecast .table-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  await b.locator('.forecast').screenshot({path:'../artifacts/forecast-mobile.png'})
   const map=await a.context().newPage()
   map.on('pageerror',e=>errors.push(e.message))
   map.setDefaultTimeout(15000)
@@ -111,6 +115,17 @@ try{
     await a.locator('input[name=note]').fill('Map integration test')
     await button(a,'Save change').click()
     await risk(kind==='usage'?'Critical':'Stable')
+    if(kind==='usage'){
+      await map.locator('.gap-alert').waitFor()
+      await button(map,'Review gaps').click()
+      await map.locator('.forecast .status-critical').waitFor()
+      await map.locator('.forecast').screenshot({path:'../artifacts/forecast.png'})
+      await button(map,'3D network').click()
+      await map.getByLabel('Focus hospital').selectOption('1')
+      await map.locator('.gap-alert').waitFor()
+    }else{
+      await map.locator('.gap-alert').waitFor({state:'detached'})
+    }
   }
   for(const width of [390,768,1440]){
     await map.setViewportSize({width,height:900})
