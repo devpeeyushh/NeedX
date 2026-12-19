@@ -45,6 +45,15 @@ def test_inventory(reader):
     assert client.get("/api/v1/recommendations/999", headers=reader).status_code == 404
 
 
+def test_reader_plan(reader):
+    path = "/api/v1/plan/2?medicine=MED_01&units=100"
+    assert client.get(path).status_code == 401
+    result = client.get(path, headers=reader).json()
+    assert result["legs"][0]["units"] == 100
+    assert result["legs"][0]["donor"] != 2
+    assert client.post("/api/v1/plans", headers=reader).status_code in (404, 405)
+
+
 def test_reader_forecast(reader):
     assert client.get("/api/v1/forecast/1").status_code == 401
     assert client.get("/api/v1/forecast/999", headers=reader).status_code == 404

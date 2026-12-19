@@ -1,12 +1,14 @@
-from uuid import uuid4
+from typing import Literal
+from uuid import uuid4, uuid5
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import Field
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from app.staff import authorize, current, require_header, transaction
 from app.stock import Quantity, record
 from app.live import publish
+from app.planning import plan, supplies, surplus
 
 router = APIRouter(prefix="/api/v1/staff", dependencies=[Depends(require_header)])
 
@@ -35,7 +37,7 @@ def hospitals(user=Depends(current), db=Depends(transaction)):
 @router.get("/transfers")
 def transfers(user=Depends(current), db=Depends(transaction)):
     rows = db.execute(text("""
-        SELECT t.id,t.recipient,t.donor,t.units,t.status,m.name,m.unit,
+        SELECT t.id,t.plan_id,t.recipient,t.donor,t.units,t.status,m.name,m.unit,
                a.name AS sender,b.name AS receiver,
                (SELECT json_agg(json_build_object('status',e.status,'at',e.recorded_at)
                                 ORDER BY e.recorded_at)
@@ -61,6 +63,53 @@ def event(db, transfer, status, actor):
                          {"id": transfer}).one()
     publish(db, "transfer", list(parties), transfer=transfer, status=status)
     return {"id": transfer, "status": status}
+
+
+Strategy = Literal["fewest", "nearest"]
+
+
+class Leg(BaseModel):
+    donor: int = Field(gt=0, strict=True)
+    units: int = Field(gt=0, strict=True)
+
+
+class PlanRequest(Quantity):
+    strategy: Strategy
+    legs: list[Leg] = Field(min_length=1, max_length=3)
+
+
+@router.get("/plan")
+def preview(medicine: str, units: int = Query(gt=0, le=10_000_000),
+            strategy: Strategy = "fewest", user=Depends(current), db=Depends(transaction)):
+    authorize(user, "manager", "admin")
+    return plan(db, user["facility_id"], medicine, units, strategy)
+
+
+@router.post("/plans", status_code=201)
+def submit_plan(body: PlanRequest, user=Depends(current), db=Depends(transaction)):
+    authorize(user, "manager", "admin")
+    recipient = user["facility_id"]
+    # Serialize overlapping plans and stock edits in a consistent facility order.
+    db.execute(text("""
+        SELECT facility_id FROM inventory WHERE medicine_id=:medicine
+        AND facility_id=ANY(:ids) ORDER BY facility_id FOR UPDATE
+    """), dict(medicine=body.medicine, ids=[recipient, *(leg.donor for leg in body.legs)])).all()
+    current_plan = plan(db, recipient, body.medicine, body.units, body.strategy)
+    expected = [(leg["donor"], leg["units"]) for leg in current_plan["legs"]]
+    if expected != [(leg.donor, leg.units) for leg in body.legs]:
+        raise HTTPException(409, "Availability changed. Review the updated plan.")
+    created = []
+    for index, leg in enumerate(body.legs):
+        transfer = db.scalar(text("""
+            INSERT INTO transfers (donor,recipient,medicine_id,units,request_id,plan_id)
+            VALUES (:donor,:recipient,:medicine,:units,:request_id,:plan)
+            ON CONFLICT (request_id) DO NOTHING RETURNING id
+        """), dict(donor=leg.donor, recipient=recipient, medicine=body.medicine,
+                   units=leg.units, plan=body.request_id, request_id=uuid5(body.request_id, str(index))))
+        if transfer is None:
+            raise HTTPException(409, "Plan already submitted.")
+        created.append(event(db, transfer, "pending", user["id"]))
+    return created
 
 
 @router.post("/transfers", status_code=201)
@@ -93,6 +142,13 @@ def change(transfer: int, action: str, user=Depends(current), db=Depends(transac
     if row.status not in states:
         raise HTTPException(409, "Transfer has changed. Refresh the list.")
     if action == "approve" or (action == "cancel" and row.status == "approved"):
+        if action == "approve" and row.plan_id:
+            db.execute(text("""
+                SELECT facility_id FROM inventory WHERE facility_id=:id AND medicine_id=:medicine
+                FOR UPDATE
+            """), dict(id=row.donor, medicine=row.medicine_id))
+            if surplus(supplies(db, row.medicine_id, row.donor)[0]) < row.units:
+                raise HTTPException(409, "Approval would breach the 30-day donor reserve.")
         delta = row.units if action == "approve" else -row.units
         changed = db.execute(text("""
             UPDATE inventory SET reserved=reserved+:delta

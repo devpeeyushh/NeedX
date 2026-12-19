@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.security import HTTPBearer
 from fastapi.staticfiles import StaticFiles
@@ -11,7 +11,8 @@ from sqlalchemy import text
 from app.db import engine
 from app.forecast import forecast, window
 from app.live import lifespan, stream
-from app.transfers import router as transfer_router
+from app.transfers import Strategy, router as transfer_router
+from app.planning import plan
 from app.stock import router as stock_router
 from app.inventory import map_snapshot, network, recommend
 from app.readers import digest
@@ -51,6 +52,12 @@ def reader(credentials=Depends(HTTPBearer(auto_error=False))):
         if not db.scalar(text("SELECT id FROM dataset")):
             raise HTTPException(503, "Synthetic inventory has not been imported")
         yield db
+
+
+@api.get("/plan/{facility_id}")
+def reader_plan(facility_id: int, medicine: str, units: int = Query(gt=0, le=10_000_000),
+                strategy: Strategy = "fewest", db=Depends(reader)):
+    return plan(db, facility_id, medicine, units, strategy)
 
 
 @api.get("/forecast/{facility_id}")
