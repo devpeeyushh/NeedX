@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+from app.live import publish
 from app.staff import authorize, current, require_header, transaction
 
 router = APIRouter(prefix="/api/v1/staff", dependencies=[Depends(require_header)])
@@ -71,4 +72,6 @@ def record(db, user, medicine, delta, kind, note, request_id, release=0):
 def adjust(body: Adjustment, user=Depends(current), db=Depends(transaction)):
     authorize(user, "admin", "manager")
     delta = body.units if body.kind == "receipt" else -body.units
-    return record(db, user, body.medicine, delta, body.kind, body.note, body.request_id)
+    result = record(db, user, body.medicine, delta, body.kind, body.note, body.request_id)
+    publish(db, "stock", [user["facility_id"]], medicine=body.medicine, action=body.kind)
+    return result

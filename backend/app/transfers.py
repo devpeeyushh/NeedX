@@ -6,6 +6,7 @@ from sqlalchemy import text
 
 from app.staff import authorize, current, require_header, transaction
 from app.stock import Quantity, record
+from app.live import publish
 
 router = APIRouter(prefix="/api/v1/staff", dependencies=[Depends(require_header)])
 
@@ -56,6 +57,9 @@ def event(db, transfer, status, actor):
     db.execute(text("""
         INSERT INTO transfer_events (transfer_id,status,actor) VALUES (:id,:status,:actor)
     """), {"id": transfer, "status": status, "actor": actor})
+    parties = db.execute(text("SELECT donor,recipient FROM transfers WHERE id=:id"),
+                         {"id": transfer}).one()
+    publish(db, "transfer", list(parties), transfer=transfer, status=status)
     return {"id": transfer, "status": status}
 
 

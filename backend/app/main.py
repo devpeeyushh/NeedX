@@ -9,13 +9,15 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
 
 from app.db import engine
+from app.live import lifespan, stream
 from app.transfers import router as transfer_router
 from app.stock import router as stock_router
 from app.inventory import network, recommend
 from app.readers import digest
 from app.staff import router as staff_router
 
-app = FastAPI(title="NeedX synthetic inventory", version="1.0")
+app = FastAPI(title="NeedX synthetic inventory", version="1.1", lifespan=lifespan)
+app.websocket("/api/v1/staff/live")(stream)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 api = APIRouter(prefix="/api/v1")
 

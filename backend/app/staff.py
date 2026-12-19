@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 from sqlalchemy import text
 
 from app.db import engine
+from app.live import publish
 from app.readers import digest
 
 hasher = PasswordHasher()
@@ -110,6 +111,7 @@ def register(body: Registration, request: Request, response: Response, db=Depend
             RETURNING id
         """), body.hospital.model_dump())
         db.execute(text("INSERT INTO inventory SELECT :id, id, 0 FROM medicines"), {"id": facility})
+        publish(db, "directory", [])
     elif body.hospital:
         raise HTTPException(422, "This code belongs to an existing hospital.")
     staff_id = db.scalar(text("""
