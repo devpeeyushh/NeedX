@@ -1,5 +1,6 @@
 import {LiveFeed,useLiveFeed} from './LiveFeed'
 import {lazy,Suspense} from 'react'
+const Planner=lazy(()=>import("./Planner"))
 const Forecast=lazy(()=>import('./Forecast'))
 const LiveNetwork=lazy(()=>import('./LiveNetwork'))
 import {useEffect, useState, useRef, useMemo} from 'react'
@@ -72,7 +73,7 @@ function Access({run}) {
   </div>
 }
 
-function StockForm({items,hospitals,transfer,submit}){
+function StockForm({items,hospitals,transfer,submit,match,send}){
   const [id,setId] = useState(items[0].id)
   const item = items.find(i=>i.id===id)
   const [request,setRequest] = useState(()=>crypto.randomUUID())
@@ -89,7 +90,8 @@ function StockForm({items,hospitals,transfer,submit}){
       setRequest(crypto.randomUUID())
     })
   }
-  return <form className="surface staff-form" onSubmit={save}>
+  return <div>
+    <form className="surface staff-form" onSubmit={save}>
     <h2>{transfer?'Request stock':'Record stock change'}</h2>
     <label>Supply<select value={id} onChange={e=>setId(e.target.value)}>{items.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
     <small>{format(item.available)} {item.unit} available here</small>
@@ -98,7 +100,11 @@ function StockForm({items,hospitals,transfer,submit}){
     <label>Units<input required type="number" name="units" min={1} max={10000000} step={1}/></label>
     {!transfer&&<label>Reason or reference<input name="note" required maxLength={200} placeholder="Delivery reference or stock note"/></label>}
     <button className={primary}>{transfer?'Send request':'Save change'}</button>
-  </form>
+    </form>
+    {transfer&&<div className="surface manual-plan"><Suspense fallback={<p>Loading planner…</p>}>
+      <Planner key={item.id} item={item} load={match} send={send}/>
+    </Suspense></div>}
+  </div>
 }
 
 function Team({run,user}){
@@ -168,6 +174,8 @@ function Workspace({user,run,expire}){
   if(!data)return <button className={secondary} onClick={()=>run(refresh)}>Load inventory</button>
   const {items,hospitals,transfers,history}=data
   const canEdit=user.role!=='viewer'
+  const match=canEdit?params=>api('plan?'+params,null,user):null
+  const send=(body,reset)=>submit('plans',body,()=>{reset();setTab('Transfers');setReview(false)})
   const actionCount=transfers.filter(t=>t.actions.some(a=>a!=='cancel')).length
   const filtered=items.filter(i=>i.name.toLowerCase().includes(query.trim().toLowerCase()))
   return <>
@@ -185,7 +193,7 @@ function Workspace({user,run,expire}){
     </div>
     {saved&&<p role="status" className="success-text">{saved}</p>}
     {tab==='Forecast'&&<Suspense fallback={<p>Loading forecast…</p>}>
-      <Forecast review={review} revision={items} load={days=>api('forecast?horizon='+days,null,user)}/>
+      <Forecast match={match} send={send} review={review} revision={items} load={days=>api('forecast?horizon='+days,null,user)}/>
     </Suspense>}
     {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>api('map',null,user)} staff/></Suspense>}
     {tab==='Team'&&<Team run={run} user={user}/>}
@@ -203,7 +211,7 @@ function Workspace({user,run,expire}){
       })}>Older entries</button>}
     </section>}
     {['Inventory','Transfers'].includes(tab)&&<div className={canEdit?'staff-grid':''}>
-      {canEdit&&<StockForm key={tab} items={items} hospitals={hospitals} transfer={tab==='Transfers'} submit={submit}/>}
+      {canEdit&&<StockForm match={match} send={send} key={tab} items={items} hospitals={hospitals} transfer={tab==='Transfers'} submit={submit}/>}
       {tab==='Inventory'?<section className="surface">
         <header className="surface-head"><h2>Supply balances</h2><label className="search"><input type="search" value={query} onChange={e=>search(e.target.value)} aria-label="Search stock" placeholder="Search stock"/></label></header>
         <div className="table-scroll" role="region" aria-label="Hospital stock" tabIndex={0}>
@@ -217,7 +225,7 @@ function Workspace({user,run,expire}){
         <header className="surface-head"><h2>Transfer requests</h2></header>
         {!transfers.length&&<p className="empty">No transfers for this hospital yet.</p>}
         {transfers.map(t=><article className="staff-line" key={t.id}>
-          <div><small>#{t.id} · {t.status.toUpperCase()}</small>
+          <div><small>#{t.id} · {t.status.toUpperCase()}{t.plan_id&&' · Plan '+t.plan_id.slice(0,8)}</small>
             <h3>{t.name} · {t.units} {t.unit}</h3><p>{t.sender} → {t.receiver}</p>
             {t.donor===user.facility_id&&t.status==='pending'&&<p>Available here · {format(items.find(i=>i.name===t.name)?.available)}</p>}
             <details><summary>Activity</summary>{t.history.map(h=><p key={h.status}>{h.status} · {date(h.at)}</p>)}</details>

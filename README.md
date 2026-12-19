@@ -12,7 +12,7 @@ To run both services locally, create a private .env file in this directory with 
     docker compose logs api
     docker compose exec api python -m app.readers issue analyst
 
-Open http://127.0.0.1:8000/dashboard?shared=1 and enter the key. Select **3D network** to follow stock risk and shipments. To edit inventory, issue an invitation with `docker compose exec api python -m app.staff 1` and register at http://127.0.0.1:8000/staff. Keep the reader dashboard open in another tab to see changes.
+Open http://127.0.0.1:8000/dashboard?shared=1 and enter the key. Select **3D network** to follow stock risk and shipments. To edit inventory, issue an invitation with `docker compose exec api python -m app.staff 1` and register at http://127.0.0.1:8000/staff. Keep the reader dashboard open in another tab to see changes. Select **Forecast** to compare donors for projected gaps, or **Transfers** in the staff workspace to plan a custom quantity. [Matching and reserve rules](backend/README.md#phase-4-donor-matching-and-transfer-planning) explain the two strategies.
 
 Use docker compose down to stop the services while retaining data.
 

@@ -227,7 +227,7 @@ function InventoryDashboard({source, disconnect, auth, expire}) {
         {sorted.map(h=><option value={h.id} key={h.id}>{h.name}</option>)}
       </select>
       {selected&&<Suspense fallback={<p>Loading forecast…</p>}>
-        <Forecast key={selected.id} revision={hospitals} load={days=>source('/forecast/'+selected.id+'?horizon='+days)}/>
+        <Forecast match={params=>source('/plan/'+selected.id+'?'+params)} key={selected.id} revision={hospitals} load={days=>source('/forecast/'+selected.id+'?horizon='+days)}/>
       </Suspense>}
     </div>}
     {atlas&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>source('/map')}/></Suspense>}

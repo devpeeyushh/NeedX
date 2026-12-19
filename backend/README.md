@@ -58,7 +58,18 @@ Serve the UI and API together over HTTPS outside loopback. Forward WebSocket upg
 
 Application transactions publish through PostgreSQL on commit. Direct SQL edits bypass notifications. The browser fetches authenticated snapshots on subscription and reconnection, and polls every 15 seconds during outages. Missed notifications are not replayed. Integration tests exercise a dropped socket, a risk change and the shipment lifecycle on a disposable database.
 
-## Phase 4 supply forecasts
+## Phase 4 donor matching and transfer planning
+
+Upgrade an existing database with `python -m alembic upgrade head` before starting the updated API. Migration 007 adds a nullable plan ID to transfers. Manual requests keep their existing approval workflow.
+
+Managers and administrators can use **Transfers** to select a supply and enter the total shortage in the planner. **Forecast** prefills the selected supply's gap. Enter the full shortfall before open transfers. The planner subtracts pending requests, approved quantities and in-transit stock once. Pending requests can still be rejected. Readers can preview from **Forecast** in the shared Command Center.
+
+- **Fewest donors** takes a nearby full match first. If no single hospital can supply the remainder, it takes the largest eligible surplus, breaking ties by straight-line distance.
+- **Shortest distance first** takes nearby surplus first. Both strategies stop at three donors and show any unmatched units. Distances use coordinates, with no traffic or travel-time data.
+- Donors need 90 consecutive days of usage. Their eligible surplus excludes reserved stock and retains 30 days at the higher of the weighted seven-day rate, the 90-day average and one unit per day.
+- **Find donors** creates a preview. Refresh matches after changes. Sending rechecks the allocation under inventory locks and writes all pending requests together. Changed allocations require another review. Transfer history shows the shared plan reference. Each donor approves independently with a second reserve check. Plans are not guarantees of delivery. Cancel individual pending requests from Transfers if needed.
+
+## Supply forecast supporting the planner
 
 Select **Forecast** in /staff or open /dashboard?shared=1 as a reader, select **Forecast** and choose a hospital. Select a supply to see its 90 daily observations. **Review gaps** opens the staff list filtered to projected 7-day shortfalls. The alert updates with inventory and clears once available stock covers projected usage.
 

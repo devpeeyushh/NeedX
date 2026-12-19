@@ -1,7 +1,8 @@
 import {useEffect,useState,useRef} from 'react'
+import Planner from './Planner'
 import {Status} from './Status'
 
-function Usage({item}){
+function Usage({item,children}){
   const peak=Math.max(1,...item.history)
   const y=value=>96-90*value/peak
   const points=item.history.map((value,i)=>i*6+','+y(value)).join(' ')
@@ -19,10 +20,11 @@ function Usage({item}){
       <p>The dashed line shows the 90-day mean. Projected usage rounds up to whole units. Gaps use available stock and exclude future deliveries. Critical means up to 3 days of cover, at risk up to 7. The map uses a shorter, weighted 7-day average.</p>
       <p>Weekly error averages the absolute difference between predicted and recorded usage for the last four weeks. Each prediction uses only earlier days. Synthetic history stays fixed when stock changes.</p>
     </details>
+    {children}
   </div>
 }
 
-export default function Forecast({load,revision,review=false}){
+export default function Forecast({load,revision,review=false,match,send}){
   const [days,windowSize]=useState(review?7:14)
   const [gaps,filter]=useState(review)
   const [choice,focus]=useState(null)
@@ -53,7 +55,7 @@ export default function Forecast({load,revision,review=false}){
     {items.length>0&&<>
       <label className="gap-filter"><input type="checkbox" checked={gaps} onChange={e=>filter(e.target.checked)}/> Only projected gaps</label>
       {selected?<div className="forecast-body">
-        <Usage item={selected}/>
+        <Usage item={selected}>{match&&<Planner key={[selected.id,days,selected.gap].join("-")} item={selected} load={match} send={send}/>}</Usage>
         <div className="table-scroll" role="region" aria-label="Projected supply gaps" tabIndex={0}>
           <table><thead><tr><th>Supply</th><th>Available</th><th>Usage</th><th>Gap</th><th>Cover</th></tr></thead>
           <tbody>{visible.map(i=><tr key={i.id}>
