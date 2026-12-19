@@ -1,6 +1,7 @@
 """Reproduce the synthetic weekly comparison without modifying inventory."""
 from app.forecast import weekly_errors
 from app.seed import load
+from app.prediction import evaluate
 
 
 def compare(histories):
@@ -23,4 +24,11 @@ if __name__ == "__main__":
     _, histories = load()
     count, longer, recent = compare(histories.values())
     print(f"{count} synthetic weekly forecasts. Aggregate absolute error / total usage")
+    adaptive = baseline = total = 0
+    for series in histories.values():
+        for actual, error, reference in evaluate(series):
+            adaptive += error
+            baseline += reference
+            total += actual
+    print(f"Adaptive {adaptive / total:.4%} | Phase 4 {baseline / total:.4%}")
     print(f"Expanding mean {longer:.2%} | Weighted 7-day mean {recent:.2%}")
