@@ -41,6 +41,16 @@
 .plan-leg span{font-size:.83rem;color:var(--muted)}
 .gap-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;margin:0 0 16px;border-left:3px solid var(--warning);background:var(--surface);font-size:.9rem}
 .gap-alert p{margin:4px 0 0}
+.planning>label,.risk-line,.monitor{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:.85rem}
+.monitor{margin-bottom:12px}
+.risk-line{padding:14px 18px;justify-content:space-between}
+.risk-line meter{display:block;width:100%;accent-color:var(--accent)}
+.risk-line .gap-filter{padding:0}
+.risk-line .button[aria-pressed=true]{background:var(--accent-soft)}
+.comparison{display:grid;grid-template-columns:auto auto auto;gap:8px;padding:12px;background:var(--wash);font-size:.8rem;margin:10px 0;text-align:right}
+.comparison :nth-child(3n+1){text-align:left}
+.signals b{color:var(--ink)}
+.staff .forecast .risk-line .segmented{grid-template-columns:1fr 1fr}
 .gap-filter{display:flex;align-items:center;gap:8px;padding:12px 18px;font-size:.85rem}
 .gap-filter input{accent-color:var(--accent);width:17px;height:17px}
 .usage{padding:20px;line-height:1.55;border-right:1px solid var(--edge)}

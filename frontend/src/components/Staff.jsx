@@ -126,16 +126,26 @@ function GapAlert({user,items,review}){
   useEffect(()=>{
     let active=true
     api('forecast?horizon=7',null,user).then(({items:rows})=>{
-      if(active)show(rows.filter(row=>row.gap>0))
+      if(active)show({
+          urgent:rows.filter(r=>r.gap>0),
+          early:rows.filter(r=>!r.gap&&r.adaptive.cover!=null&&r.adaptive.cover<14),
+          flags:rows.filter(r=>r.adaptive.alerts.length)
+        })
     }).catch(()=>{if(active)show(false)})
     return ()=>{active=false}
   },[items,user])
   if(summary===false)return <p role="alert">Shortage check unavailable. Refresh to retry.</p>
-  return <div role="status">{summary?.length>0&&<div className="gap-alert">
-    <div><strong>7-day supply gap · {summary.length} {summary.length===1?'item':'items'}</strong>
-      <p>{summary[0].name} · {summary[0].gap} {summary[0].unit} short{summary.length>1?' · +'+(summary.length-1)+' more':''}</p>
+  if(!summary)return null
+  const {urgent,early,flags}=summary
+  return <div role="status">{urgent.length>0&&<div className="gap-alert">
+    <div><strong>7-day supply gap · {urgent.length} {urgent.length===1?'item':'items'}</strong>
+      <p>{urgent[0].name} · {urgent[0].gap} {urgent[0].unit} short{urgent.length>1?' · +'+(urgent.length-1)+' more':''}</p>
     </div>
-    <button className={secondary} onClick={review}>Review gaps</button>
+    <button className={secondary} onClick={()=>review('urgent')}>Review gaps</button>
+  </div>}
+  {(!!early.length||!!flags.length)&&<div className="monitor">
+    {!!early.length&&<button className={secondary} onClick={()=>review('early')}>Under 14 days of adaptive cover ({early.length})</button>}
+    {!!flags.length&&<button className={secondary} onClick={()=>review('signals')}>Review anomalies ({flags.length})</button>}
   </div>}</div>
 }
 
@@ -181,7 +191,7 @@ function Workspace({user,run,expire}){
   return <>
     <LiveFeed feed={feed}/>
     {stale&&<p role="alert" className="notice">Update failed. Refresh to retry.</p>}
-    {tab!=='Forecast'&&<GapAlert user={user} items={items} review={()=>{setReview(true);setTab('Forecast');notify('')}}/>}
+    {tab!=='Forecast'&&<GapAlert user={user} items={items} review={mode=>{setReview(mode);setTab('Forecast');notify('')}}/>}
     <div className="staff-stats">
       {[[Package,'Supplies',items.length],[ClipboardList,'Out of stock',items.filter(i=>!i.available).length],[ArrowLeftRight,'Awaiting action',actionCount]].map(([Icon,title,value])=>
         <div className="dashboard-stat" key={title}><span className="surface-icon"><Icon size={19}/></span><div><span>{title}</span><strong>{value}</strong></div></div>)}

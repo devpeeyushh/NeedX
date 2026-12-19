@@ -16,6 +16,8 @@ Open http://127.0.0.1:8000/dashboard?shared=1 and enter the key. Select **3D net
 
 Use docker compose down to stop the services while retaining data.
 
+In **Forecast**, compare baseline and adaptive demand, inspect supply anomalies and review transfer suggestions. Shared readers can rank hospitals by risk. See [model evaluation and alert rules](backend/README.md#phase-5-predictive-intelligence).
+
 ## Run locally
 
 Use Node.js 24 and open PowerShell in the NeedX project folder. On a fresh checkout, run the setup command first.

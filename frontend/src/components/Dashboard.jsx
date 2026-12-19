@@ -8,6 +8,7 @@ import CommandMap from './CommandMap'
 import Operations, { Gauge } from './Operations'
 import {LiveFeed,useLiveFeed} from './LiveFeed'
 import {lazy,Suspense} from 'react'
+import {PrioritySelect} from './Signals'
 const Forecast=lazy(()=>import('./Forecast'))
 const LiveNetwork=lazy(()=>import('./LiveNetwork'))
 import ThemeToggle from './ThemeToggle'
@@ -222,10 +223,7 @@ function InventoryDashboard({source, disconnect, auth, expire}) {
       <button className="button button-secondary" onClick={disconnect}>Disconnect</button>
     </div>}
     {planning&&<div className="planning">
-      <select aria-label="Forecast hospital" value={selectedId??''} onChange={e=>{setSelectedId(Number(e.target.value));setDonorId(null)}}>
-        <option value="" disabled>Select a hospital</option>
-        {sorted.map(h=><option value={h.id} key={h.id}>{h.name}</option>)}
-      </select>
+      <PrioritySelect source={source} hospitals={hospitals} value={selectedId} onChange={id=>{setSelectedId(id);setDonorId(null)}}/>
       {selected&&<Suspense fallback={<p>Loading forecast…</p>}>
         <Forecast match={params=>source('/plan/'+selected.id+'?'+params)} key={selected.id} revision={hospitals} load={days=>source('/forecast/'+selected.id+'?horizon='+days)}/>
       </Suspense>}

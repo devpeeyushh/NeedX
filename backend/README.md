@@ -58,6 +58,20 @@ Serve the UI and API together over HTTPS outside loopback. Forward WebSocket upg
 
 Application transactions publish through PostgreSQL on commit. Direct SQL edits bypass notifications. The browser fetches authenticated snapshots on subscription and reconnection, and polls every 15 seconds during outages. Missed notifications are not replayed. Integration tests exercise a dropped socket, a risk change and the shipment lifecycle on a disposable database.
 
+## Phase 5 predictive intelligence
+
+Use **Forecast** in the staff workspace or shared Command Center. Readers can rank hospitals by risk and select one to inspect. Staff see their own hospital. The authenticated reader endpoint `GET /api/v1/priorities` returns scores by facility ID. Both forecast endpoints retain the baseline fields and include a hospital risk and per-supply adaptive estimates. No additional migration is required after 007.
+
+**Baseline** remains the default for transfer planning. **Adaptive** fits a constrained ridge regression for each supply. After 28 days, non-overlapping weekly training examples compare the previous week's deviation from the expanding mean with the following week's deviation. A quadratic penalty shrinks the coefficient toward zero, bounded between zero and one. The model blends the final seven-day and 90-day means with that weight. All windows assume a constant daily rate. Recorded stock edits change availability and alerts, while the synthetic training history stays fixed.
+
+Run `python -m app.backtest` with DATABASE_URL configured. The four rolling weekly tests refit at each forecast origin. Across 14,800 predictions, aggregate absolute error divided by total observed usage was 3.7402% for adaptive and 3.7287% for baseline. The baseline performed slightly better overall. The UI reports each supply's mean absolute weekly error in units. These results only describe the synthetic weekly task. Neither 14-day nor 30-day performance has been validated.
+
+**Priority** is an illustrative 0–100 index. The supply score starts at 100 with zero cover and falls linearly to zero at 30 days of adaptive cover. Zero demand creates no pressure. Any anomaly adds ten points once, capped at 100. A ledger mismatch raises the minimum to 80. The highest supply score determines hospital risk. Facilities without complete histories have no score. Map colors continue to use the seven-day baseline from the network story.
+
+**Anomalies** use the first 83 days as a reference. A weekly spike exceeds the reference mean by more than the largest of one unit, 35% of the mean or three standard deviations divided by √7. Recorded usage in the last 24 hours is flagged above the mean plus the largest of one unit, 50% of the mean or three standard deviations. The ledger check compares stock with the latest recorded balance where present, and reservations with approved outbound transfers. These checks run on forecast refresh, including live stock updates. They cannot establish the physical count.
+
+**Early review** opens projected adaptive gaps within 14 days. Switch models to compare and use **Find donors** to deduct open requests before reviewing a transfer. Review anomalies with staff before acting. No automated transfer or approval occurs. All examples are for synthetic inventory only.
+
 ## Phase 4 donor matching and transfer planning
 
 Upgrade an existing database with `python -m alembic upgrade head` before starting the updated API. Migration 007 adds a nullable plan ID to transfers. Manual requests keep their existing approval workflow.
