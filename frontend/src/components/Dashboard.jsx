@@ -7,6 +7,8 @@ import { Status } from './Status'
 import CommandMap from './CommandMap'
 import Operations, { Gauge } from './Operations'
 import {LiveFeed,useLiveFeed} from './LiveFeed'
+import {lazy,Suspense} from 'react'
+const LiveNetwork=lazy(()=>import('./LiveNetwork'))
 import ThemeToggle from './ThemeToggle'
 import MapLegend from './MapLegend'
 
@@ -157,6 +159,7 @@ function InventoryDashboard({source, disconnect, auth, expire}) {
   const [heat,setHeat] = useState(false)
   const [resetError, setResetError] = useState('')
   const { hospitals, loading, error, refresh } = useNetwork({request: source})
+  const [atlas,setAtlas]=useState(false)
   const feed=useLiveFeed(auth,refresh,expire)
   const [alerts, setAlerts] = useState([])
   const [alertsRevision, setAlertsRevision] = useState(0)
@@ -211,9 +214,11 @@ function InventoryDashboard({source, disconnect, auth, expire}) {
     {disconnect && <LiveFeed feed={feed}/>}
     {disconnect && <div className="surface surface-head">
       <p>PostgreSQL · Read-only synthetic inventory. Other pages use the browser demo.</p>
+      <button className="button button-secondary" aria-expanded={atlas} onClick={()=>setAtlas(!atlas)}>{atlas?'Hide network':'3D network'}</button>
       <button className="button button-secondary" onClick={refresh} disabled={loading}>Refresh</button>
       <button className="button button-secondary" onClick={disconnect}>Disconnect</button>
     </div>}
+    {atlas&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>source('/map')}/></Suspense>}
     <div className="dashboard-stats">
       {[['Facilities', hospitals.length, Building2, ''], ['Stable', counts.safe, CircleCheck, 'safe'], ['At risk', counts.warning, Activity, 'warning'], ['Critical', counts.critical, AlertCircle, 'critical']].map(([label, value, Icon, tone]) =>
         <div key={label} className="dashboard-stat"><span className={`surface-icon tone-${tone}`}><Icon size={20} /></span><div><span>{label}</span><strong>{loading && !hospitals.length ? '–' : value}</strong></div></div>)}

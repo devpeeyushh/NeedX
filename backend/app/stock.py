@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+from app.inventory import map_snapshot
 from app.live import publish
 from app.staff import authorize, current, require_header, transaction
 
@@ -21,6 +22,11 @@ class Quantity(BaseModel):
 class Adjustment(Quantity):
     kind: Literal["receipt", "usage", "loss"]
     note: str = Field(min_length=1, max_length=200)
+
+
+@router.get("/map")
+def staff_map(user=Depends(current), db=Depends(transaction)):
+    return map_snapshot(db, user["facility_id"])
 
 
 @router.get("/inventory")

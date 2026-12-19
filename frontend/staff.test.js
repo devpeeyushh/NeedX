@@ -10,7 +10,8 @@ const base='http://127.0.0.1:'+(process.env.STAFF_PORT||8017)
 const button=(page,name)=>page.getByRole('button',{name,exact:true})
 const errors=[]
 async function register(id,width){
-  const p=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'})
+  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'})
+  const p=await context.newPage()
   p.on('pageerror',e=>errors.push(e.message))
   p.on('dialog',dialog=>dialog.accept())
   p.setDefaultTimeout(9000)
@@ -40,6 +41,24 @@ try{
   await a.setViewportSize({width:1440,height:900})
   await b.click('.theme-toggle')
   await audit(b,390)
+  const map=await a.context().newPage()
+  map.on('pageerror',e=>errors.push(e.message))
+  map.setDefaultTimeout(15000)
+  // Drop the first live connection and verify automatic resubscription.
+  await map.addInitScript(()=>{
+    const Native=window.WebSocket
+    window.WebSocket=class extends Native {
+      constructor(...args){super(...args);window.testSocket=this}
+    }
+  })
+  await map.goto(base+'/staff?view=network')
+  await map.waitForSelector('.live-atlas canvas, .live-atlas .map-frame')
+  await map.waitForSelector('.live-strip .connected')
+  await map.evaluate(()=>window.testSocket.close())
+  await map.getByText('Reconnecting',{exact:true}).waitFor()
+  await map.waitForSelector('.live-strip .connected')
+  const transit=n=>map.getByText('In transit · '+n,{exact:true}).waitFor()
+  await transit(0)
   await button(b,'Team').click()
   await button(b,'Generate invitation').click()
   await b.getByLabel('One-time code').waitFor()
@@ -60,11 +79,31 @@ try{
   await button(a,'Dispatch').first().click()
   await a.locator('.staff-line small').first().filter({hasText:'DISPATCHED'}).waitFor()
   await b.locator('.live-strip [role=status]').filter({hasText:'dispatched'}).waitFor()
+  await transit(1)
+  await map.getByText('Udupi District Hub → Kundapura Taluk Hospital').waitFor()
+  await map.locator('.atlas-panel').screenshot({path:'../artifacts/live-map.png'})
   await button(b,'Receive').first().click()
   await b.locator('.staff-line small').first().filter({hasText:'RECEIVED'}).waitFor()
   await a.locator('.staff-line small').first().filter({hasText:'RECEIVED'}).waitFor()
   await a.getByRole('button',{name:/Notifications/}).click()
   await a.locator('.live-notices li').filter({hasText:/Transfer #\d+ · received/}).waitFor()
+  await transit(0)
+  await map.getByLabel('Focus hospital').selectOption('1')
+  const risk=label=>map.locator('.atlas-summary').filter({hasText:label}).waitFor()
+  await risk('Stable')
+  await button(a,'Inventory').click()
+  for(const kind of ['usage','receipt']){
+    await a.locator('.staff-form select:not([name])').selectOption('MED_01')
+    await a.locator('[name=kind]').selectOption(kind)
+    await a.locator('input[name=units]').fill('1740')
+    await a.locator('input[name=note]').fill('Map integration test')
+    await button(a,'Save change').click()
+    await risk(kind==='usage'?'Critical':'Stable')
+  }
+  for(const width of [390,768,1440]){
+    await map.setViewportSize({width,height:900})
+    assert.equal(await map.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+  }
   await button(b,'Sign out').click()
   await button(b,'Open workspace').waitFor()
   assert.deepEqual(errors,[])

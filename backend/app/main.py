@@ -12,7 +12,7 @@ from app.db import engine
 from app.live import lifespan, stream
 from app.transfers import router as transfer_router
 from app.stock import router as stock_router
-from app.inventory import network, recommend
+from app.inventory import map_snapshot, network, recommend
 from app.readers import digest
 from app.staff import router as staff_router
 
@@ -50,6 +50,11 @@ def reader(credentials=Depends(HTTPBearer(auto_error=False))):
         if not db.scalar(text("SELECT id FROM dataset")):
             raise HTTPException(503, "Synthetic inventory has not been imported")
         yield db
+
+
+@api.get("/map")
+def reader_map(db=Depends(reader)):
+    return map_snapshot(db)
 
 
 @api.get("/network")

@@ -12,7 +12,7 @@ try {
   page.setDefaultTimeout(8000)
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  await page.goto('http://127.0.0.1:8017/dashboard?shared=1')
+  await page.goto('http://127.0.0.1:'+(process.env.STAFF_PORT||8017)+'/dashboard?shared=1')
   const login = async key => {
     await page.getByLabel('Reader key').fill(key)
     await page.getByRole('button', {name:'Connect', exact:true}).click()
@@ -29,8 +29,11 @@ try {
   await page.getByText('View inventory').click()
   assert.equal(await page.locator('tbody tr').count(), 50)
   await page.keyboard.press('Escape')
+  await page.getByRole('button',{name:'3D network'}).click()
+  await page.waitForSelector('.live-atlas canvas, .live-atlas .map-frame')
+  await page.waitForSelector('.live-strip .connected')
   reader('revoke')
-  await page.getByRole('button', {name:'Refresh'}).click()
+  await page.getByRole('button', {name:'Refresh',exact:true}).click()
   await page.waitForSelector('[role=alert]')
   assert.equal(await page.locator('.facility-list').count(), 0)
   assert.deepEqual(errors, [])

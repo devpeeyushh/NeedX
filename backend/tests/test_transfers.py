@@ -39,12 +39,20 @@ def test_transfer_lifecycle(database, staff_client):
     assert c.post(b+"/approve").is_success
     assert c.post(b+"/dispatch").is_success
     assert c.post(b+"/dispatch").status_code == 409
+    snapshot = c.get(base+"/map").json()
+    assert snapshot["routes"] == [[1, 2]]
+    assert "daysRemaining" in snapshot["hospitals"][0]
+    assert set(snapshot["hospitals"][1]) == {"id", "name", "lat", "lng", "type", "status"}
+    join(database, c, 3, "viewer")
+    assert c.get(base+"/map").json()["routes"] == []
+    join(database, c, 1, "admin")
     assert balance()["stock"] == 640
     assert balance()["reserved"] == 0
     join(database, c, 2, "manager")
     assert c.post(b+"/cancel").status_code == 409
     assert c.post(b+"/receive").is_success
     assert c.post(b+"/receive").status_code == 409
+    assert c.get(base+"/map").json()["routes"] == []
     assert balance()["stock"] == start + 1100
     assert [e["status"] for e in c.get(path).json()[0]["history"]] == [
         "pending", "approved", "dispatched", "received"]

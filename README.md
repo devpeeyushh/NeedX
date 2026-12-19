@@ -4,7 +4,7 @@ Open NeedX.html in Chrome for an offline demo, or follow [the deployment guide](
 
 ## Shared inventory preview
 
-The [FastAPI service](backend/README.md) adds an optional read-only PostgreSQL dashboard with 90 days of synthetic usage. The static deployment and offline HTML keep using the seven-day browser demo.
+The [FastAPI service](backend/README.md) adds PostgreSQL inventory, staff transfers, a read-only Command Center and a live 3D network. The database contains 90 days of synthetic usage. The static deployment and offline HTML keep using the seven-day browser demo.
 
 To run both services locally, create a private .env file in this directory with POSTGRES_PASSWORD set to a randomly generated hex string. Keep the same value when reusing the database volume. Then run these commands with Docker Compose.
 
@@ -12,7 +12,9 @@ To run both services locally, create a private .env file in this directory with 
     docker compose logs api
     docker compose exec api python -m app.readers issue analyst
 
-Open http://127.0.0.1:8000/dashboard?shared=1 and enter the key. Use docker compose down to stop the services while retaining data.
+Open http://127.0.0.1:8000/dashboard?shared=1 and enter the key. Select **3D network** to follow stock risk and shipments. To edit inventory, issue an invitation with `docker compose exec api python -m app.staff 1` and register at http://127.0.0.1:8000/staff. Keep the reader dashboard open in another tab to see changes.
+
+Use docker compose down to stop the services while retaining data.
 
 ## Run locally
 

@@ -1,4 +1,6 @@
 import {LiveFeed,useLiveFeed} from './LiveFeed'
+import {lazy,Suspense} from 'react'
+const LiveNetwork=lazy(()=>import('./LiveNetwork'))
 import {useEffect, useState, useRef, useMemo} from 'react'
 import {Building2, Package, ArrowLeftRight, ClipboardList, RefreshCw, LogOut} from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
@@ -113,7 +115,7 @@ function Team({run,user}){
 }
 
 function Workspace({user,run,expire}){
-  const [tab,setTab] = useState('Inventory')
+  const [tab,setTab] = useState(new URLSearchParams(location.search).get('view')==='network'?'3D network':'Inventory')
   const [query,search] = useState('')
   const [data,setData] = useState(null)
   const [saved,notify] = useState('')
@@ -156,11 +158,12 @@ function Workspace({user,run,expire}){
         <div className="dashboard-stat" key={title}><span className="surface-icon"><Icon size={19}/></span><div><span>{title}</span><strong>{value}</strong></div></div>)}
     </div>
     <div className="staff-row staff-controls">
-      <div className="segmented">{['Inventory','Transfers','History',...(user.role==='admin'?['Team']:[])].map(label=>
+      <div className="segmented">{['Inventory','Transfers','History','3D network',...(user.role==='admin'?['Team']:[])].map(label=>
         <button key={label} aria-pressed={tab===label} onClick={()=>{setTab(label);notify('')}}>{label}</button>)}</div>
       <button className={secondary} onClick={()=>run(refresh)}><RefreshCw size={15}/>Refresh</button>
     </div>
     {saved&&<p role="status" className="success-text">{saved}</p>}
+    {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>api('map',null,user)} staff/></Suspense>}
     {tab==='Team'&&<Team run={run} user={user}/>}
     {tab==='History'&&<section className="surface">
       <header className="surface-head"><h2>Stock history</h2></header>

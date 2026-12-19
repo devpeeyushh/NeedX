@@ -7,10 +7,12 @@ import CommandMap from './CommandMap'
 import {SCENARIOS} from '../data/scenarios'
 
 const chapters=['Network','Shortage','Cascade','Intervention','Outcome']
-function World({hospitals,id,select,routes,wide,paused,setPaused,reset}){
+export function World({hospitals,id,select,routes,wide,paused,setPaused,reset}){
  const [day,setDay]=useState(false)
  const host=useRef(),engine=useRef(),state=useRef()
- const [tip,hover]=useState(null),[fallback,fail]=useState(false)
+ const [pointer,hover]=useState(null),[fallback,fail]=useState(false)
+ const current=pointer&&hospitals.find(f=>f.id===pointer.f.id)
+ const tip=current&&{...pointer,f:current}
  state.current={day,hospitals,id,select,routes,wide,paused,fail:()=>fail(true)}
  useEffect(()=>{
   if(!hospitals.length||fallback)return
@@ -20,7 +22,7 @@ function World({hospitals,id,select,routes,wide,paused,setPaused,reset}){
  },[hospitals.length,fallback])
  return <div className={day?"world daylight":"world"}>
   {fallback?<CommandMap hospitals={hospitals} selectedId={id} onSelect={select} events={routes.map(([from_id,to_id,s])=>({from_id,to_id,type:s?'spillover':'intervention'}))}/>:<div className="terrain" ref={host} aria-hidden="true"/>}
-  {tip&&<div className="tip" style={{left:tip.x,top:tip.y}}><strong>{tip.f.name}</strong><br/>{tip.f.status==='safe'?'Stable':tip.f.status==='warning'?'At risk':'Critical'} · {tip.f.type}<br/>{tip.f.criticalItem} · {tip.f.daysRemaining} days</div>}
+  {tip&&<div className="tip" style={{left:tip.x,top:tip.y}}><strong>{tip.f.name}</strong><br/>{tip.f.status==='safe'?'Stable':tip.f.status==='warning'?'At risk':'Critical'} · {tip.f.type}{tip.f.criticalItem&&<><br/>{tip.f.criticalItem} · {tip.f.daysRemaining} days</>}</div>}
   {!fallback&&<div className="tools">{[[day?Moon:Sun,day?'Night mode':'Day mode','day'],[Plus,'Zoom in',1.3],[Minus,'Zoom out',1/1.3],[Rotate3D,'Rotate view','rotate'],[LocateFixed,'Reset camera','reset'],[paused?Play:Pause,paused?'Resume motion':'Pause motion','pause']].map(([Icon,name,key])=><button key={name} aria-label={name} title={name} onClick={()=>{
    if(key==='day')return setDay(!day)
    if(key==='pause')return setPaused(!paused)

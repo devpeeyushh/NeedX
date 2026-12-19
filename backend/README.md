@@ -42,10 +42,20 @@ Use /staff on the FastAPI server. The static Vercel demo has no staff authentica
 | Inventory manager | Viewer access plus receipts, usage, losses, requests, cancellation, dispatch and receipt confirmation |
 | Hospital administrator | Manager access plus approval, rejection and staff invitations |
 
-Staff actions operate on one hospital per account. Use Refresh to fetch changes made by other staff. Stock adjustments require a reason. Each movement records the actor, date, quantity and resulting balance. The shared forecast uses available stock after reservations and the historical sample demand. New usage entries stay in the movement ledger and do not change historical training data.
+Staff actions operate on one hospital per account. Balances update automatically. Refresh is also available. Stock adjustments require a reason. Each movement records the actor, date, quantity and resulting balance. The shared forecast uses available stock after reservations and the historical sample demand. New usage entries stay in the movement ledger and do not change historical training data.
 
 A recipient requests whole units from a donor. Only a donor administrator can approve or reject. Approval reserves stock, dispatch removes it from the donor, and receipt credits the recipient. The recipient may cancel before dispatch. Cancellation releases any reservation. Manual approvals check availability. The demo recommendation reserve is advisory for this manual workflow.
 
 For end-to-end tests use a separate fresh database and the same server as the shared dashboard test. Set NEEDX_TEST_DB=1 and run node staff.test.js from frontend. This test creates synthetic accounts and changes stock. Never use it with a database you want to keep unchanged.
+
+## Phase 3 live updates
+
+Open /staff?view=network or select **3D network** in /dashboard?shared=1. Both use the existing terrain, with a flat map fallback. The public story remains a simulation. Test by recording usage in another staff tab or by dispatching and receiving a transfer across two profiles. The sender and recipient see the route from dispatch until receipt. Routes illustrate endpoints and have no GPS data.
+
+The staff map shares facility names, locations, types and aggregate risk for hospitals with forecast history. Only the current hospital includes its lowest-cover medicine and days remaining. Staff only see shipments involving their hospital. Readers see all mapped shipments and risk details. A new facility needs usage history for inclusion. Each session keeps up to 12 recent alerts in memory. Movement and transfer histories provide the durable record.
+
+Serve the UI and API together over HTTPS outside loopback. Forward WebSocket upgrades for /api/v1/staff/live, preserve Host and Origin, and configure trusted proxy headers so Uvicorn sees the external scheme. Allow idle timeouts longer than 35 seconds. Use a direct PostgreSQL connection or session pooling for LISTEN. Each worker uses one persistent listener connection. No additional migration is required after Phase 2.
+
+Application transactions publish through PostgreSQL on commit. Direct SQL edits bypass notifications. The browser fetches authenticated snapshots on subscription and reconnection, and polls every 15 seconds during outages. Missed notifications are not replayed. Integration tests exercise a dropped socket, a risk change and the shipment lifecycle on a disposable database.
 
 This is a local demonstration. Before external operation add identity verification, account recovery, sign-in throttling, a deployment-specific access review and backup procedures. Do not enter patient information.

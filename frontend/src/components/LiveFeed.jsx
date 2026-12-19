@@ -19,6 +19,7 @@ export function useLiveFeed(auth, onChange, onExpired){
   useEffect(()=>{
     if(!auth)return
     let done=false, socket, retry, timer, watchdog, attempt=0, polling
+    let mapOnly=true
     function reload(){
       handlers.current.onChange()
       bump(n=>n+1)
@@ -57,9 +58,14 @@ export function useLiveFeed(auth, onChange, onExpired){
           const time=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})
           setNotices(list=>[{time,message},...list].slice(0,12))
         }
-        if(event.kind==='map'){bump(n=>n+1);return}
+        if(event.kind!=='map')mapOnly=false
         // A batch of committed changes needs only one snapshot.
-        if(!timer)timer=setTimeout(()=>{timer=null;reload()},120)
+        if(!timer)timer=setTimeout(()=>{
+          timer=null
+          if(mapOnly)bump(n=>n+1)
+          else reload()
+          mapOnly=true
+        },120)
       }
       socket.onclose=event=>{
         clearTimeout(watchdog)

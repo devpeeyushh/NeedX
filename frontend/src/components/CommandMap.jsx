@@ -71,7 +71,7 @@ export default function CommandMap({hospitals,selectedId,activeDonorId,onSelect,
  const p=drag.current
  if(onSelect&&(!p||Math.hypot(e.clientX-p[0],e.clientY-p[1])<5))onSelect(f.id)
  }}>
- <title>{f.name} · {statusOf(f.status).label} · {f.daysRemaining} days</title>
+ <title>{f.name} · {statusOf(f.status).label}{f.daysRemaining!=null&&' · '+f.daysRemaining+' days'}</title>
  {frame!==undefined&&f.stockout&&<circle key={frame} className="shock" r="14" fill="#fd426338" stroke="#ff849d"/>}
  <circle r="10" fill="transparent"/>
  {active&&preview&&<circle className="focus-wave" r="17" fill="none" stroke="white" opacity=".5"/>}{active&&<circle r="11" fill="#b399ff55" stroke="white" strokeWidth="2"/>}

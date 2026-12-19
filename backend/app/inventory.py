@@ -54,6 +54,23 @@ def network(db):
     return nodes, alerts
 
 
+def map_snapshot(db, facility=None):
+    """Only publish aggregate risk outside the staff member's own hospital."""
+    nodes, _ = network(db)
+    hospitals = []
+    for node in nodes.values():
+        item = {key: node[key] for key in ("id", "name", "type", "lat", "status")}
+        item["lng"] = node["lon"]
+        if facility is None or facility == node["id"]:
+            item.update(criticalItem=node["critical_medicine"], daysRemaining=node["lowest_days_remaining"])
+        hospitals.append(item)
+    routes = db.execute(text("""
+        SELECT donor, recipient FROM transfers WHERE status='dispatched'
+        AND (:reader OR :facility IN (donor, recipient)) ORDER BY id
+    """), {"reader": facility is None, "facility": facility or 0})
+    return {"hospitals": hospitals, "routes": [[a, b] for a, b in routes if a in nodes and b in nodes]}
+
+
 def distance(a, b):
     lat = radians(a["lat"] - b["lat"])
     lon = radians(a["lon"] - b["lon"])

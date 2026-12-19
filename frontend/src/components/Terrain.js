@@ -111,11 +111,14 @@ export function mount(el,facilities,state,hover){
   shown=list
   list.forEach((f,i)=>{
    const color=new T.Color(tone[f.status])
+   const r=f.status==='safe'?.042:.069
+   markers.setMatrixAt(i,ripple.makeScale(r,r,r).setPosition(...dots[i].slice(0,3)))
    markers.setColorAt(i,color);bases.setColorAt(i,color);pulses.setColorAt(i,color)
    if(f.status==='safe')pulses.setMatrixAt(i,ripple.makeScale(0,0,0))
    for(let j=blocks.length/facilities.length-2;j<blocks.length/facilities.length;j++)buildings.setColorAt(i*blocks.length/facilities.length+j,color)
   })
   for(const mesh of [markers,bases,pulses,buildings])mesh.instanceColor.needsUpdate=true
+  markers.instanceMatrix.needsUpdate=true
   pulses.instanceMatrix.needsUpdate=true
  }
  const focus=new T.Mesh(ring(),new T.MeshBasicMaterial({color:0xffffff}))
