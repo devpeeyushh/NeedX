@@ -38,9 +38,9 @@ def allocate(candidates, needed, strategy):
 
 def supplies(db, medicine, facility=None):
     return db.execute(text("""
-        SELECT f.id, f.name, f.lat, f.lon, i.stock-i.reserved AS available,
+        SELECT f.id, f.name, f.lat, f.lon, i.available,
                h.usage, h.span
-        FROM inventory i JOIN facilities f ON f.id=i.facility_id
+        FROM usable_inventory i JOIN facilities f ON f.id=i.facility_id
         CROSS JOIN LATERAL (
             SELECT array_agg(units ORDER BY day DESC) AS usage, max(day)-min(day) AS span
             FROM (SELECT day,units FROM consumption

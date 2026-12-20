@@ -9,6 +9,7 @@ from app.inventory import map_snapshot
 from app.forecast import forecast, window
 from app.live import publish
 from app.access import audit
+from app import lots
 from app.staff import authorize, current, require_header, transaction
 
 router = APIRouter(prefix="/api/v1/staff", dependencies=[Depends(require_header)])
@@ -22,6 +23,8 @@ class Quantity(BaseModel):
 
 
 class Adjustment(Quantity):
+    lot: lots.Batch | None = None
+    disposal: int | None = Field(None, gt=0, le=9223372036854775807)
     kind: Literal["receipt", "usage", "loss"]
     note: str = Field(min_length=1, max_length=200)
 
@@ -36,11 +39,18 @@ def staff_map(user=Depends(current), db=Depends(transaction)):
     return map_snapshot(db, user["facility_id"])
 
 
+@router.get("/batches")
+def batches(user=Depends(current), db=Depends(transaction)):
+    return lots.dashboard(db, user["facility_id"])
+
+
 @router.get("/inventory")
 def inventory(user=Depends(current), db=Depends(transaction)):
     rows = db.execute(text("""
-        SELECT m.id, m.name, m.unit, i.stock, i.reserved, i.stock-i.reserved AS available
-        FROM inventory i JOIN medicines m ON i.medicine_id=m.id
+        SELECT m.id, m.name, m.unit, i.stock, i.reserved, i.available, i.expired, i.stock-i.tracked AS undated,
+               EXISTS (SELECT 1 FROM lots l WHERE l.facility_id=i.facility_id AND l.medicine_id=i.medicine_id
+                       AND l.units>0 AND l.expires BETWEEN stock_day() AND stock_day()+30) AS due
+        FROM usable_inventory i JOIN medicines m ON i.medicine_id=m.id
         WHERE i.facility_id=:facility ORDER BY m.name
     """), {"facility": user["facility_id"]})
     return [dict(r) for r in rows.mappings()]
@@ -50,7 +60,9 @@ def inventory(user=Depends(current), db=Depends(transaction)):
 def movements(before: int | None = Query(None, gt=0), user=Depends(current), db=Depends(transaction)):
     rows = db.execute(text("""
         SELECT v.id, v.kind, v.delta, v.balance, v.note, v.recorded_at,
-               m.name, m.unit, s.email AS actor
+               m.name, m.unit, s.email AS actor,
+               (SELECT json_agg(json_build_object('batch',l.batch,'units',a.units) ORDER BY l.expires,l.id)
+                FROM allocations a JOIN lots l ON l.id=a.lot WHERE a.movement=v.id) AS batches
         FROM movements v JOIN medicines m ON m.id=v.medicine_id
         JOIN staff s ON v.actor=s.id
         WHERE v.facility_id=:facility AND v.id < coalesce(CAST(:before AS bigint),9223372036854775807)
@@ -59,9 +71,18 @@ def movements(before: int | None = Query(None, gt=0), user=Depends(current), db=
     return [dict(r) for r in rows.mappings()]
 
 
-def record(db, user, medicine, delta, kind, note, request_id, release=0):
+def record(db, user, medicine, delta, kind, note, request_id, release=0, lot=None, transfer=None, disposal=None):
     params = dict(facility=user["facility_id"], medicine=medicine, actor=user["id"],
                   delta=delta, kind=kind, note=note, request_id=request_id, release=release)
+    if delta < 0 and not disposal:
+        db.execute(text("""
+            SELECT stock FROM inventory WHERE facility_id=:facility AND medicine_id=:medicine FOR UPDATE
+        """), params)
+        if not db.scalar(text("""
+            SELECT stock-expired-reserved+:release >= -:delta FROM usable_inventory
+            WHERE facility_id=:facility AND medicine_id=:medicine
+        """), params):
+            raise HTTPException(409, "Insufficient unexpired, unreserved stock.")
     balance = db.scalar(text("""
         UPDATE inventory SET stock=stock+:delta, reserved=reserved-:release
         WHERE facility_id=:facility AND medicine_id=:medicine
@@ -78,6 +99,13 @@ def record(db, user, medicine, delta, kind, note, request_id, release=0):
     """), dict(params, balance=balance))
     if movement is None:
         raise HTTPException(409, "Already recorded. Refresh inventory.")
+    if delta < 0:
+        lots.allocate(db, user["facility_id"], medicine, movement, -delta, transfer, disposal)
+    elif lot:
+        lots.validate(db, lot)
+        lots.receive(db, user["facility_id"], medicine, movement, delta, lot)
+    elif transfer:
+        lots.deliver(db, user["facility_id"], medicine, movement, transfer)
     audit(db, user["id"], "Stock " + kind, movement)
     return {"id": movement, "stock": balance}
 
@@ -85,7 +113,10 @@ def record(db, user, medicine, delta, kind, note, request_id, release=0):
 @router.post("/movements", status_code=201)
 def adjust(body: Adjustment, user=Depends(current), db=Depends(transaction)):
     authorize(user, "admin", "manager")
+    if (body.lot and body.kind != "receipt") or (body.disposal and body.kind != "loss"):
+        raise HTTPException(422, "Batch details apply to receipts and disposal only.")
     delta = body.units if body.kind == "receipt" else -body.units
-    result = record(db, user, body.medicine, delta, body.kind, body.note, body.request_id)
+    result = record(db, user, body.medicine, delta, body.kind, body.note, body.request_id,
+                    lot=body.lot, disposal=body.disposal)
     publish(db, "stock", [user["facility_id"]], medicine=body.medicine, action=body.kind)
     return result

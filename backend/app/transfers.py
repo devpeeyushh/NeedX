@@ -144,12 +144,16 @@ def change(transfer: int, action: str, user=Depends(current), db=Depends(transac
     if row.status not in states:
         raise HTTPException(409, "Transfer has changed. Refresh the list.")
     if action == "approve" or (action == "cancel" and row.status == "approved"):
-        if action == "approve" and row.plan_id:
+        if action == "approve":
             db.execute(text("""
                 SELECT facility_id FROM inventory WHERE facility_id=:id AND medicine_id=:medicine
                 FOR UPDATE
             """), dict(id=row.donor, medicine=row.medicine_id))
-            if surplus(supplies(db, row.medicine_id, row.donor)[0]) < row.units:
+            if not db.scalar(text("""
+                SELECT available>=:qty FROM usable_inventory WHERE facility_id=:donor AND medicine_id=:medicine
+            """), dict(donor=row.donor, medicine=row.medicine_id, qty=row.units)):
+                raise HTTPException(409, "Insufficient unexpired stock.")
+            if row.plan_id and surplus(supplies(db, row.medicine_id, row.donor)[0]) < row.units:
                 raise HTTPException(409, "Approval would breach the 30-day donor reserve.")
         delta = row.units if action == "approve" else -row.units
         changed = db.execute(text("""
@@ -163,7 +167,7 @@ def change(transfer: int, action: str, user=Depends(current), db=Depends(transac
         outgoing = action == "dispatch"
         record(db, user, row.medicine_id, -row.units if outgoing else row.units,
                "dispatch" if outgoing else "delivery", f"Transfer #{transfer}",
-               uuid4(), release=row.units if outgoing else 0)
+               uuid4(), release=row.units if outgoing else 0, transfer=transfer)
     db.execute(text("UPDATE transfers SET status=:status WHERE id=:id"),
                {"id": transfer, "status": status})
     return event(db, transfer, status, user["id"])

@@ -54,11 +54,11 @@ def observations(db, facility):
             WHERE status='approved' AND (:all_rows OR donor=:facility)
             GROUP BY donor, medicine_id
         )
-        SELECT i.facility_id, m.id, m.name, m.unit, i.stock - i.reserved AS available,
+        SELECT i.facility_id, m.id, m.name, m.unit, i.available,
                coalesce(l.used, 0) AS used,
                (coalesce(l.balance, i.stock) <> i.stock OR coalesce(c.units,0) <> i.reserved) AS mismatch,
                h.usage, h.first_day, h.last_day
-        FROM inventory i JOIN medicines m ON i.medicine_id=m.id
+        FROM usable_inventory i JOIN medicines m ON i.medicine_id=m.id
         LEFT JOIN ledger l ON l.facility_id=i.facility_id AND l.medicine_id=i.medicine_id
         LEFT JOIN commitments c ON c.donor=i.facility_id AND c.medicine_id=i.medicine_id
         CROSS JOIN LATERAL (
