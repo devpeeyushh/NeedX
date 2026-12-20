@@ -1,11 +1,13 @@
 import {progress,eta,tint} from './journey'
 import {useMemo,useEffect,useRef,useState} from 'react'
+import Twin from './Twin'
 import Intelligence from './Intelligence'
 import Emergency from './Emergency'
 import {World} from './Network'
 import {statusOf} from '../utils/status'
 
 export default function LiveNetwork({load,revision,staff,track,simulate,draft,read,send}){
+  const [twin,enter]=useState(false)
   const [intel,show]=useState(false)
   const [drill,open]=useState(false)
   const [focus,follow]=useState(track)
@@ -46,7 +48,8 @@ export default function LiveNetwork({load,revision,staff,track,simulate,draft,re
   return <section className="surface atlas-panel" aria-label="Live hospital network">
     {error&&<p role="alert">Network update failed. Data may be outdated. <button className="button button-secondary" onClick={()=>refresh(n=>n+1)}>Retry</button></p>}
     {!data&&!error&&<p role="status">Loading hospitals…</p>}
-    {data&&(intel?<Intelligence hospitals={data.hospitals} staff={staff} read={read} send={send}
+    {data&&(twin?<Twin hospitals={data.hospitals} center={id} staff={staff} read={read}
+      paused={paused} setPaused={setPaused} close={()=>enter(false)}/>:intel?<Intelligence hospitals={data.hospitals} staff={staff} read={read} send={send}
       paused={paused} setPaused={setPaused} close={()=>show(false)}/>:drill?<Emergency hospitals={data.hospitals} facility={staff} center={id||staff} simulate={simulate} draft={draft}
       paused={paused} setPaused={setPaused} close={()=>open(false)}/>:<>
       <header className="surface-head">
@@ -56,6 +59,7 @@ export default function LiveNetwork({load,revision,staff,track,simulate,draft,re
         </select>
         <button className="button button-primary" onClick={()=>show(true)}>Supply intelligence</button>
         <button className="button button-secondary" onClick={()=>open(true)}>Emergency drill</button>
+        <button className="button button-secondary" onClick={()=>enter(true)}>Digital twin</button>
         <strong role="status">In transit · {data.routes.length}</strong>
       </header>
       <div className="live-atlas"><World hospitals={data.hospitals} routes={routes} id={id}

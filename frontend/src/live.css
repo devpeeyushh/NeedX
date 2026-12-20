@@ -1,3 +1,22 @@
+.twin-chart{padding:12px 18px 0;font-size:.84rem}
+.twin-chart>div{display:grid;grid-template-columns:7em 1fr 2em;align-items:center;gap:10px;margin-top:4px;font-size:.82rem}
+.twin-bars{height:24px;display:flex;align-items:end;gap:2px}
+.twin-bars i{flex:1;background:var(--muted);position:relative;cursor:pointer}
+.twin-bars i:after{content:'';position:absolute;bottom:0;inset-inline:0;height:24px}
+.twin-chart>div:nth-of-type(2) i{background:#eb795c}
+.twin-chart>div:last-child i{background:var(--accent)}
+.twin-bars .current{outline:2px solid var(--ink);outline-offset:1px}
+.twin-edit summary{margin:0 18px;font-size:.92rem}
+.twin .drill-controls{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}
+.twin .drill-controls input{width:100%;padding:10px}
+.twin input[type=range]{flex:1 1 150px;padding:0;accent-color:var(--accent)}
+.twin .drill-compare{display:flex;flex-wrap:wrap}
+.twin .drill-compare button{font-size:.82rem}
+@media(max-width:780px){
+ .twin .drill-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .twin .drill-compare button{font-size:.75rem;padding:10px 3px}
+ .twin input[type=range]{flex-basis:100%;order:-1}
+}
 .intel .impact{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 74px);background:#081a23ed;color:white;border-left:3px solid #79e7e1;padding:12px;display:grid;gap:5px;pointer-events:none}
 .intel .impact small{color:#c6d7dd}
 .intel input{flex:1 1 22rem;min-width:0;border-radius:6px;border:1px solid var(--edge);padding:13px;background:var(--surface);color:var(--ink)}

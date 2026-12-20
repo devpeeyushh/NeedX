@@ -122,6 +122,14 @@ export function mount(el,facilities,state,hover){
   }
   list.forEach((f,i)=>{
    const color=new T.Color(f.tint||tone[f.status])
+   if(f.twin){
+    const stride=blocks.length/facilities.length
+    const strength=f.status==='critical'?.94:f.status==='warning'?.68:.28
+    for(let j=0;j<stride-2;j++){
+     const index=i*stride+j
+     buildings.setColorAt(index,new T.Color(blocks[index][6]).lerp(color,strength))
+    }
+   }
    const r=f.status==='safe'?.042:.069
    markers.setMatrixAt(i,ripple.makeScale(r,r,r).setPosition(...dots[i].slice(0,3)))
    markers.setColorAt(i,color);bases.setColorAt(i,color);pulses.setColorAt(i,color)
@@ -157,8 +165,9 @@ export function mount(el,facilities,state,hover){
     curve.add(new T.LineCurve3(mid,end))
    }
    const relief=spill&&zone.visible
+   const referral=spill&&shown[0]?.twin
    const color=relief?0x73f3ff:trip?tint(trip):spill?(day?0xb14505:0xff9265):(day?0x00637a:0x87ece7)
-   routes.add(new T.Mesh(new T.TubeGeometry(curve,36,trip||relief||preview ? .022 : .009,4,false),new T.MeshBasicMaterial({color,transparent:true,opacity:.77})))
+   routes.add(new T.Mesh(new T.TubeGeometry(curve,36,trip||relief||preview||referral ? .022 : .009,4,false),new T.MeshBasicMaterial({color,transparent:true,opacity:.77})))
    const dot=new T.Group()
    function part(x,y,z,w,h,d,c){
     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:c}))

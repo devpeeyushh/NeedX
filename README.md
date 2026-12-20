@@ -2,6 +2,10 @@
 
 Open NeedX.html in Chrome for an offline demo, or follow [the deployment guide](DEPLOYMENT.md) to publish the site. No Python, database server or API key is required.
 
+## Phase 11 · Hospital digital twin
+
+On the shared service, choose **3D network → Digital twin** in Staff or the shared Command Center. Use **Adjust scenario** to simulate a supply surge and a delivery. Compare all three paths day by day or save a local replay. See [the simulation guide](backend/README.md#phase-11-hospital-digital-twin).
+
 ## Phase 10 · Supply intelligence
 
 Open **3D network → Supply intelligence** on the shared service. Try “Which hospitals will run out of oxygen in seven days?” Compare projected gaps, preview a donor plan or download the daily regional brief. See [the intelligence guide](backend/README.md#phase-10-supply-intelligence) for access, calculations and deployment.

@@ -1,0 +1,52 @@
+import {browser,register,audit,button,errors} from './staff-browser.js'
+import assert from 'node:assert/strict'
+
+try{
+  const page=await register(8,1440)
+  page.setDefaultTimeout(18000)
+  const click=name=>button(page,name).click()
+  const twin=page.locator('.twin')
+  const slider=twin.getByRole('slider')
+  const open=async()=>{
+    await click('3D network')
+    await click('Digital twin')
+    await twin.getByText('Day 2 of 14 · Emergency').waitFor()
+  }
+  await open()
+  await twin.getByLabel('Redirected demand').waitFor()
+  await twin.locator('canvas,.map-frame svg').first().waitFor()
+  for(const width of [1440,768,390]){
+    await page.setViewportSize({width,height:1030})
+    if(width===768)await click('Dark mode')
+    await twin.evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-78,behavior:'instant'}))
+    await audit(page,'twin-'+width)
+  }
+  await click('Normal')
+  await click('Intervention')
+  await click('Day 4 · Delivery')
+  assert.equal(await slider.inputValue(),'4')
+  await twin.locator('summary').click()
+  await twin.locator('[name=horizon]').selectOption('30')
+  await twin.locator('[name=arrival]').fill('6')
+  await twin.locator('[name=delivery]').fill('20000')
+  await twin.locator('[name=stock]').fill('0')
+  await twin.locator('[name=demand]').fill('200')
+  await click('Run scenario')
+  await twin.getByText('Day 2 of 30 · Intervention').waitFor()
+  await slider.press('End')
+  await click('Replay')
+  await page.waitForFunction(()=>document.querySelector('.twin input[type=range]').value==='1')
+  await click('Pause timeline')
+  await click('Save replay')
+  const stamp=await twin.locator('header small').innerText()
+  await click('Back to network')
+  await click('Digital twin')
+  await twin.getByText('Day 2 of 14 · Emergency').waitFor()
+  await twin.getByRole('button',{name:/Load .*30 days/}).click()
+  assert.equal(await twin.locator('header small').innerText(),stamp)
+  await twin.getByText('Day 0 of 30 · Intervention').waitFor()
+  await click('Remove')
+  assert.equal(await twin.getByRole('button',{name:/Load .*30 days/}).count(),0)
+  assert.deepEqual(errors,[])
+  console.log('Digital twin comparison, responsive audits, playback and saved snapshot passed.')
+}finally{await browser.close()}

@@ -104,6 +104,17 @@ Run `python -m alembic upgrade head` before starting the combined API. Migration
 
 For the browser purchasing test, run `node supply.test.js` from frontend with the same isolated server and variables as staff.test.js. The test uses a simulated camera and detector, creates synthetic records and checks the real API.
 
+## Phase 11 hospital digital twin
+
+Rebuild the combined service using the existing deployment configuration. The schema stays at revision 012. Open **Digital twin** in the staff network at `/staff?view=network` or the authenticated reader dashboard at `/dashboard?shared=1`. For a specific hospital, focus it before opening the twin or change it under **Adjust scenario**. The default example uses Basrur, oxygen, 300% demand and an illustrative 9,000-unit delivery on day four.
+
+- A run uses one query for current available balances and the latest 90 consecutive observations per hospital for the selected supply. Opening quantities are rounded down to whole units. Sites without complete history are grey. Run again to refresh the frozen snapshot.
+- **Normal** projects the fitted daily demand model with current inventory. **Emergency** scales the selected hospital's opening stock and daily demand. **Intervention** applies those same settings and adds a one-time external delivery before local demand on the selected day. No other arrivals, expiry changes or orders are modelled.
+- A local gap occurs when a hospital cannot meet its own demand. After all local needs are served, the largest gaps redirect demand first to the two closest peers with remaining stock. Those peers carry depleted balances into later days. Orange routes illustrate redirected demand. All movements, service capacity and travel are simplified. This synthetic exercise cannot predict actual patient outcomes.
+- The chart counts hospitals with local gaps each day. The slider and timeline show cumulative unmet and redirected units. Gap days saved compares the selected path against emergency hospital-days with local gaps. Recovery is the first day after the target's final local gap, provided that day falls within the projection. A simulated delivery cannot undo earlier unmet demand.
+- Save replay keeps the five most recent saved simulations per hospital or reader view in this browser's local storage. People sharing the browser profile can access them. Only use synthetic data. Loading a replay restores its captured frames at day zero. **Remove** deletes a stored replay. Nothing is submitted to the transfer or purchasing workflows.
+- Run `NEEDX_TEST_DB=1 node twin.test.js` in frontend with the staff test environment on a disposable database. The test uses facility 8. The shared test covers reader access. The API accepts 7, 14 or 30 days, 100–1,000% demand, 0–300% opening stock and a single delivery of 0–10,000,000 units.
+
 ## Phase 10 supply intelligence
 
 Rebuild the combined service or install the updated requirements and run `python -m alembic upgrade head` (revision 012) before restarting. Open `/staff?view=network` or `/dashboard?shared=1` and select **3D network → Supply intelligence**.
