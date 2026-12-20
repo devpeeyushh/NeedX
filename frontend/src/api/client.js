@@ -7,12 +7,22 @@ function distance(a,b){
  return 12742*Math.asin(Math.sqrt(Math.sin((a.lat-b.lat)*rad/2)**2+
  Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((a.lon-b.lon)*rad/2)**2))
 }
+export function unpack(packed,fractions){
+ const bytes=atob(packed)
+ const rows=[]
+ for(let i=0;i<bytes.length;i+=9){
+  const row=[fractions[rows.length]??bytes.charCodeAt(i)*256+bytes.charCodeAt(i+1)]
+  for(let j=2;j<9;j++)row.push(bytes.charCodeAt(i+j))
+  rows.push(row)
+ }
+ return rows
+}
 async function database(){
  sample??=(window.needxSample ? Promise.resolve({ok:true,json:()=>window.needxSample}) : fetch('/sample.json')).then(async response=>{
   if(!response.ok) throw Error('Sample inventory unavailable.')
-  const {facilities,medicines,samples,values}=await response.json()
+  const {facilities,medicines,samples,values,packed,fractions}=await response.json()
   const meds=new Map(medicines.map(m=>[m.id,m]))
-  const rows=(samples||values.map((data,i)=>[facilities[Math.floor(i/medicines.length)].id,medicines[i%medicines.length].id,...data])).map(([id,mid,stock,...history],index)=>({
+  const rows=(samples||(values||unpack(packed,fractions)).map((data,i)=>[facilities[Math.floor(i/medicines.length)].id,medicines[i%medicines.length].id,...data])).map(([id,mid,stock,...history],index)=>({
    index,id,mid,stock,...{name:meds.get(mid).name,unit:meds.get(mid).unit},
    demand:Math.max(1,history.reduce((v,n,i)=>v+n*[1,1,2,2,4,4,6][i],0)/20)
   }))
