@@ -10,9 +10,15 @@ function distance(a,b){
 export function unpack(packed,fractions){
  const bytes=atob(packed)
  const rows=[]
- for(let i=0;i<bytes.length;i+=9){
-  const row=[fractions[rows.length]??bytes.charCodeAt(i)*256+bytes.charCodeAt(i+1)]
-  for(let j=2;j<9;j++)row.push(bytes.charCodeAt(i+j))
+ const size=bytes.length/9
+ for(let i=0;i<size;i++){
+  const row=[fractions[i]??bytes.charCodeAt(i)*256+bytes.charCodeAt(size+i)]
+  let sum=0
+  for(let j=0;j<7;j++){
+   const n=(bytes.charCodeAt((j+2)*size+i)+(j?Math.round(sum/j):0))&255
+   sum+=n
+   row.push(n)
+  }
   rows.push(row)
  }
  return rows
@@ -20,9 +26,9 @@ export function unpack(packed,fractions){
 async function database(){
  sample??=(window.needxSample ? Promise.resolve({ok:true,json:()=>window.needxSample}) : fetch('/sample.json')).then(async response=>{
   if(!response.ok) throw Error('Sample inventory unavailable.')
-  const {facilities,medicines,samples,values,packed,fractions}=await response.json()
+  const {facilities,medicines,samples,values,columns,fractions}=await response.json()
   const meds=new Map(medicines.map(m=>[m.id,m]))
-  const rows=(samples||(values||unpack(packed,fractions)).map((data,i)=>[facilities[Math.floor(i/medicines.length)].id,medicines[i%medicines.length].id,...data])).map(([id,mid,stock,...history],index)=>({
+  const rows=(samples||(values||unpack(columns,fractions)).map((data,i)=>[facilities[Math.floor(i/medicines.length)].id,medicines[i%medicines.length].id,...data])).map(([id,mid,stock,...history],index)=>({
    index,id,mid,stock,...{name:meds.get(mid).name,unit:meds.get(mid).unit},
    demand:Math.max(1,history.reduce((v,n,i)=>v+n*[1,1,2,2,4,4,6][i],0)/20)
   }))

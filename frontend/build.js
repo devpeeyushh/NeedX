@@ -15,7 +15,7 @@ if(!process.argv.includes('--preview')){
  // The catalog already identifies every row in facility/medicine order.
  const {samples,...catalog}=sample
  const fractions={}
- const packed=Buffer.from(samples.flatMap(([id,mid,...data],i)=>{
+ const rows=samples.map(([id,mid,...data],i)=>{
   if(catalog.facilities[Math.floor(i/catalog.medicines.length)].id!==id||
     catalog.medicines[i%catalog.medicines.length].id!==mid)throw Error('Unexpected sample order')
   // One unsigned 16-bit stock count followed by seven unsigned daily counts.
@@ -25,9 +25,17 @@ if(!process.argv.includes('--preview')){
   }
   if(data.length!==8||data.some((v,k)=>!Number.isInteger(v)||v<0||v>(k?255:65535)))
    throw Error('Sample value outside the packed inventory range')
-  return [data[0]>>8,data[0]&255,...data.slice(1)]
- })).toString('base64')
- writeFileSync(out+'/sample.json',JSON.stringify({...catalog,packed,fractions}))
+  // Store daily deviations from the preceding mean, modulo one byte.
+  let sum=0
+  const usage=data.slice(1).map((n,j)=>{
+   const delta=j?n-Math.round(sum/j):n
+   sum+=n
+   return delta&255
+  })
+  return [data[0]>>8,data[0]&255,...usage]
+ })
+ const columns=Buffer.from(rows[0].flatMap((_,i)=>rows.map(row=>row[i]))).toString('base64')
+ writeFileSync(out+'/sample.json',JSON.stringify({...catalog,columns,fractions}))
  const template=readFileSync('index.html','utf8')
  const html=template.replace('/src/main.jsx','/main.js').replace('</head>','<link rel="stylesheet" href="/main.css"></head>')
  writeFileSync(out+'/index.html',html)
