@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from app.staff import authorize, current, require_header, transaction
 from app.stock import Quantity, record
+from app.logistics import Handover, depart, arrive
 from app.live import publish
 from app.access import audit
 from app.planning import plan, supplies, surplus
@@ -38,7 +39,7 @@ def hospitals(user=Depends(current), db=Depends(transaction)):
 @router.get("/transfers")
 def transfers(user=Depends(current), db=Depends(transaction)):
     rows = db.execute(text("""
-        SELECT t.id,t.plan_id,t.recipient,t.donor,t.units,t.status,m.name,m.unit,
+        SELECT t.id,t.plan_id, EXISTS(SELECT 1 FROM journeys WHERE transfer=t.id AND vehicle IS NOT NULL) AS managed,t.recipient,t.donor,t.units,t.status,m.name,m.unit,
                a.name AS sender,b.name AS receiver,
                (SELECT json_agg(json_build_object('status',e.status,'at',e.recorded_at)
                                 ORDER BY e.recorded_at)
@@ -131,7 +132,7 @@ def request_stock(body: RequestStock, user=Depends(current), db=Depends(transact
 
 
 @router.post("/transfers/{transfer}/{action}")
-def change(transfer: int, action: str, user=Depends(current), db=Depends(transaction)):
+def change(transfer: int, action: str, body: Handover | None = None, user=Depends(current), db=Depends(transaction)):
     row = db.execute(text("""
         SELECT * FROM transfers WHERE id=:id AND :facility IN (donor,recipient) FOR UPDATE
     """), {"id": transfer, "facility": user["facility_id"]}).mappings().first()
@@ -165,6 +166,10 @@ def change(transfer: int, action: str, user=Depends(current), db=Depends(transac
             raise HTTPException(409, "Insufficient available stock to reserve this transfer.")
     if action in ("dispatch", "receive"):
         outgoing = action == "dispatch"
+        if outgoing:
+            depart(db, row, body or Handover())
+        else:
+            arrive(db, row, body or Handover(), user["id"])
         record(db, user, row.medicine_id, -row.units if outgoing else row.units,
                "dispatch" if outgoing else "delivery", f"Transfer #{transfer}",
                uuid4(), release=row.units if outgoing else 0, transfer=transfer)

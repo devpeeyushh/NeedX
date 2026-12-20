@@ -15,6 +15,7 @@ from app.live import lifespan, stream
 from app.transfers import Strategy, router as transfer_router
 from app.planning import plan
 from app.stock import router as stock_router
+from app.logistics import router as logistics_router
 from app.purchasing import router as purchasing_router
 from app.inventory import map_snapshot, network, recommend
 from app.readers import digest
@@ -138,6 +139,7 @@ def history(facility_id: int, medicine_id: str, db=Depends(reader)):
 app.include_router(api)
 app.include_router(staff_router)
 app.include_router(stock_router)
+app.include_router(logistics_router)
 app.include_router(purchasing_router)
 app.include_router(transfer_router)
 
