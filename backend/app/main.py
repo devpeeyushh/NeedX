@@ -15,6 +15,7 @@ from app.live import lifespan, stream
 from app.transfers import Strategy, router as transfer_router
 from app.planning import plan
 from app.stock import router as stock_router
+from app.emergency import scenario, simulate
 from app.logistics import router as logistics_router
 from app.purchasing import router as purchasing_router
 from app.inventory import map_snapshot, network, recommend
@@ -95,6 +96,11 @@ def reader_forecast(facility_id: int, horizon=Depends(window), db=Depends(reader
     if not result["items"] and not result["skipped"]:
         raise HTTPException(404, "Unknown facility")
     return result
+
+
+@api.get("/emergency")
+def emergency(settings=Depends(scenario), db=Depends(reader)):
+    return simulate(db, settings)
 
 
 @api.get("/map")
