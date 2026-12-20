@@ -91,4 +91,6 @@ GET /api/v1/staff/forecast uses the staff session's facility. GET /api/v1/foreca
 
 Run `python -m app.backtest` from backend with DATABASE_URL configured. For each series, predict the final four weeks one at a time using only earlier observations (62, 69, 76 and 83 days). The panel reports mean absolute weekly error in supply units. Across 14,800 synthetic predictions the sum of absolute errors divided by total recorded usage was 3.73% for the expanding mean and 5.42% for the weighted 7-day baseline. This aggregate weights high-volume supplies heavily and combines different units. It does not establish performance for individual hospitals, longer horizons or real data.
 
-This is a local demonstration. Before external operation add identity verification, account recovery, sign-in throttling, a deployment-specific access review and backup procedures. Do not enter patient information.
+## Phase 6 account controls
+
+Run `python -m alembic upgrade head` to install migration 008. Existing accounts start unverified. The localhost demo keeps invitation-based registration. Email verification and recovery controls appear when SMTP is configured. Production requires verification. See the [deployment and recovery guide](../deploy/README.md) for account limits, audit access and backups. Do not enter patient information.

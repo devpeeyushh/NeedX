@@ -1,5 +1,7 @@
 # Deploy NeedX
 
+For the combined staff workspace, email verification, WebSockets, PostgreSQL and backups, use the [Phase 6 deployment guide](deploy/README.md). The static options below serve the browser demo.
+
 ## Upload a prebuilt site
 
 1. Sign in at [Netlify Drop](https://app.netlify.com/drop).

@@ -1,0 +1,103 @@
+name: needx-production
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: needx
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Provide a unique database password}
+      APP_PASSWORD: ${APP_PASSWORD:?Provide a separate random hex application password}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./deploy/init.sh:/docker-entrypoint-initdb.d/needx.sh:ro
+    networks: [storage]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "needx"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  api:
+    image: needx:production
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NEEDX_ENV: production
+      DATABASE_URL: postgresql://needx:${APP_PASSWORD}@db/needx
+      SMTP_HOST: ${SMTP_HOST:?Set the SMTP host}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:?Set the SMTP user}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?Set the SMTP password}
+      SMTP_FROM: ${SMTP_FROM:?Set the sender address}
+    command:
+      - sh
+      - -ec
+      - >-
+        python -m alembic upgrade head && python -m app.seed &&
+        exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+        --proxy-headers --forwarded-allow-ips=172.29.83.2 --ws-max-size 4096
+    networks: [storage, edge]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+
+  gateway:
+    image: caddy:2
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      NEEDX_DOMAIN: ${NEEDX_DOMAIN:?Choose a public hostname}
+    networks:
+      edge:
+        ipv4_address: 172.29.83.2
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+
+  backup:
+    image: postgres:17
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: needx
+      PGDATABASE: needx
+      PGPASSWORD: ${APP_PASSWORD}
+    entrypoint: ["sh", "/ops/backup.sh"]
+    networks: [storage]
+    volumes:
+      - ./deploy:/ops:ro
+      - archives:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name 'needx-*.dump' -mmin -1560 | grep -q ."]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+networks:
+  storage:
+    internal: true
+  edge:
+    ipam:
+      config:
+        - subnet: 172.29.83.0/24
+volumes:
+  database:
+  certificates:
+  config:
+  archives:

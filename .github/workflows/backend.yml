@@ -47,4 +47,25 @@ jobs:
           node shared.test.js
           NEEDX_TEST_DB=1 node staff.test.js
       - name: Build combined image
-        run: docker build -f backend/Dockerfile -t needx:test .
+        run: docker build -f backend/Dockerfile -t needx:production .
+      - name: Validate gateway and restore a backup on a disposable Compose network
+        env:
+          NEEDX_DOMAIN: needx.example.org
+          POSTGRES_PASSWORD: ci_owner_only
+          APP_PASSWORD: ci_application_only
+          SMTP_HOST: mail.example.org
+          SMTP_USER: ci
+          SMTP_PASSWORD: ci_only
+          SMTP_FROM: training@example.org
+        run: |
+          set -euo pipefail
+          export COMPOSE_FILE=compose.production.yaml COMPOSE_PROJECT_NAME=needx_ci
+          trap 'docker compose logs --tail 30' ERR
+          docker compose config --quiet
+          docker compose run --rm --no-deps --entrypoint caddy gateway validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          docker compose up --wait --wait-timeout 180 --no-build db api backup
+          docker compose exec -T api python -m app.staff 1 >/dev/null
+          docker compose exec -T backup sh /ops/backup.sh once
+          docker compose exec -T db createdb -U postgres -O needx needx_restore_ci
+          docker compose exec -T backup sh -ec 'archive=$(ls -t /backups/needx-*.dump | head -1); sh /ops/restore.sh needx_restore_ci "$archive"'
+          test "$(docker compose exec -T db psql -XAt -U postgres -d needx_restore_ci -c 'select count(*) from inventory')" = 3700
