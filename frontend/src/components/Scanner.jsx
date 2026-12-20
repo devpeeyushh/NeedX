@@ -1,13 +1,13 @@
 import {useEffect,useRef,useState} from 'react'
 
-export default function Scanner({apply}){
+export default function Scanner({apply,delivery}){
   const [open,show]=useState(false)
   const [error,fail]=useState('')
   const video=useRef(null)
   const scan=useRef()
   scan.current=value=>{
     const valid=apply(value.trim())
-    fail(valid?'':'Unknown code. Use a supply ID or a NeedX batch label.')
+    fail(valid?'':delivery?'Check the shipment number.':'Unknown code. Use a supply ID or a NeedX batch label.')
     if(valid)show(false)
     return valid
   }
@@ -46,9 +46,9 @@ export default function Scanner({apply}){
   },[open])
   return <div className="scanner">
     <button type="button" className="button button-secondary" onClick={()=>{fail('');show(!open)}}>{open?'Stop camera':'Scan QR or barcode'}</button>
-    {open&&<video ref={video} muted playsInline aria-label="Point camera at supply label"/>}
+    {open&&<video ref={video} muted playsInline aria-label="Point camera at label"/>}
     <form onSubmit={e=>{e.preventDefault();if(scan.current(e.currentTarget.elements.labelCode.value))e.currentTarget.reset()}}>
-      <label>Label code<input name="labelCode" placeholder="MED_01" autoComplete="off" required maxLength="160"/></label>
+      <label>Label code<input name="labelCode" placeholder={delivery?'NX-…':'MED_01'} autoComplete="off" required maxLength="160"/></label>
       <button className="button button-secondary">Look up</button>
     </form>
     {error&&<p role="alert">{error}</p>}

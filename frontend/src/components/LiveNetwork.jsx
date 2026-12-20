@@ -73,8 +73,8 @@ function Tracking({trip:t,focused,toggle}){
   const arrival=Date.parse(t.started)+(t.minutes+t.delay)*60000
   const temp=t.warning?10.5:5+1.4*Math.sin(now/10000+t.id)
   return <>
-    <button className="button button-secondary" aria-pressed={focused} onClick={toggle}>{focused?'Show all':'Track'} #{t.id}</button>
-    <small>{t.vehicle} · {t.route} · {t.km} km · {now>=arrival?'Awaiting receipt since ':'ETA '}{eta(arrival)}
+    <button className="button button-secondary" aria-pressed={focused} onClick={toggle}>{focused?'Show all routes':'Track #'+t.id}</button>
+    <small>{t.vehicle&&t.vehicle+' · '}{t.route} · {t.km} km · {now>=arrival?'Awaiting receipt since ':'ETA '}{eta(arrival)}
       {t.delay>0&&' · Delayed +'+t.delay+' min'}{t.chilled&&' · '+temp.toFixed(1)+' °C'}{t.warning&&' · Temperature alert'}</small>
     <progress aria-label={'Trip '+t.id} value={progress(t,now)} style={{accentColor:tint(t),width:'100%'}}/>
   </>

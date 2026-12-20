@@ -104,6 +104,20 @@ Run `python -m alembic upgrade head` before starting the combined API. Migration
 
 For the browser purchasing test, run `node supply.test.js` from frontend with the same isolated server and variables as staff.test.js. The test uses a simulated camera and detector, creates synthetic records and checks the real API.
 
+## Phase 8 deliveries
+
+Apply migration 011 with `python -m alembic upgrade head` before starting the new service. Use synthetic records only. Quick dispatch keeps the existing Receive action. Transfers already in transit before migration have no timing data and retain manual receipt.
+
+1. As a sending administrator, register a vehicle and a driver in **Logistics**. Use demo IDs. Mark the vehicle refrigerated to support the cold-chain simulation.
+2. Request stock at the recipient hospital. At the sender, approve the request, then open **Fleet dispatch**. Standard selects the cheapest corridor. Urgent selects the fastest with cost as the tie-breaker. Dispatch reserves both resources until receipt.
+3. In **Logistics**, choose **Track on map**. The staff network shows inbound and outbound trips. The shared reader map omits driver and vehicle labels. Only hospitals with forecast history appear. WebSocket events refresh the snapshot. The map interpolates motion between events and holds at the destination until receipt.
+4. The sender can add a 15-minute stop or simulate a refrigerated temperature excursion. An excursion blocks receipt until a receiving administrator acknowledges it. This demo generates all readings and cannot establish product safety.
+5. At the sender, issue a QR label and pass it to the receiving staff member privately. Each replacement invalidates the previous code. At the recipient, scan on a compatible HTTPS or localhost browser, or type the code and select **Look up**. Verify the supply and quantity before **Confirm delivery**. Codes expire after 24 hours. An authenticated receipt records the staff member and releases the fleet. A code alone cannot verify a physical delivery.
+
+Distances use two illustrative legs based on hospital coordinates. Local assumes 30 km/h plus 5 minutes. Bypass assumes 56 km/h plus 9 minutes and ₹85 extra. Estimated cost starts at ₹50 plus ₹12/km or ₹16/km refrigerated. The log counts shipments with an added delay or elapsed time beyond the original estimate, including open trips. Mean duration covers confirmed deliveries. Estimated spend covers all outbound dispatches. There is no GPS, traffic, billing or sensor integration.
+
+Run `node journey.test.js` and `NEEDX_TEST_DB=1 node logistics.test.js` from frontend against a freshly seeded disposable service with the same settings as staff.test.js. The browser test uses hospitals 4 and 5.
+
 ## Phase 6 account controls
 
 Run `python -m alembic upgrade head` to install migration 008. Existing accounts start unverified. The localhost demo keeps invitation-based registration. Email verification and recovery controls appear when SMTP is configured. Production requires verification. See the [deployment and recovery guide](../deploy/README.md) for account limits, audit access and backups. Do not enter patient information.

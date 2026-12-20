@@ -2,6 +2,10 @@
 
 Open NeedX.html in Chrome for an offline demo, or follow [the deployment guide](DEPLOYMENT.md) to publish the site. No Python, database server or API key is required.
 
+## Phase 8 · Fleet and deliveries
+
+In the shared service, open **Staff → Logistics** to register synthetic fleet IDs. Use **Transfers → Fleet dispatch** after approval, then **Track on map** to follow a shipment in the 3D network. See the [delivery walkthrough](backend/README.md#phase-8-deliveries) for simulated routing, alerts and QR receipt.
+
 ## Shared inventory preview
 
 The [FastAPI service](backend/README.md) adds PostgreSQL inventory, staff transfers, a read-only Command Center and a live 3D network. The database contains 90 days of synthetic usage. The static deployment and offline HTML keep using the seven-day browser demo.

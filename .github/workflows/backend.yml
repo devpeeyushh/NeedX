@@ -47,6 +47,8 @@ jobs:
           node shared.test.js
           NEEDX_TEST_DB=1 node staff.test.js
           NEEDX_TEST_DB=1 node supply.test.js
+          node journey.test.js
+          NEEDX_TEST_DB=1 node logistics.test.js
       - name: Build combined image
         run: docker build -f backend/Dockerfile -t needx:production .
       - name: Validate gateway and restore a backup on a disposable Compose network

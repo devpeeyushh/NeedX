@@ -1,5 +1,6 @@
 import {LiveFeed,useLiveFeed} from './LiveFeed'
 import {lazy,Suspense} from 'react'
+const Logistics=lazy(()=>import('./Logistics'))
 const Supply=lazy(()=>import("./Supply"))
 const Planner=lazy(()=>import("./Planner"))
 const Forecast=lazy(()=>import('./Forecast'))
@@ -204,6 +205,7 @@ function Workspace({user,run,expire}){
   const [review,setReview]=useState(false)
   const [draft,setDraft]=useState(null)
   function purchase(item){setDraft(item);setTab('Orders');notify('')}
+  const [trip,pick]=useState()
   const [tab,setTab] = useState(new URLSearchParams(location.search).get('view')==='network'?'3D network':'Inventory')
   const [query,search] = useState('')
   const [data,setData] = useState(null)
@@ -227,8 +229,8 @@ function Workspace({user,run,expire}){
   function submit(path,body,done){
     notify('')
     run(async()=>{
-      await api(path,body,user)
-      done?.()
+      const result=await api(path,body,user)
+      done?.(result)
       notify('Saved. Refresh to see the latest balances.')
       await refresh()
       notify('Saved and refreshed.')
@@ -254,8 +256,8 @@ function Workspace({user,run,expire}){
         <div className="dashboard-stat" key={title}><span className="surface-icon"><Icon size={19}/></span><div><span>{title}</span><strong>{value}</strong></div></div>)}
     </div>
     <div className="staff-row staff-controls">
-      <div className="segmented">{['Inventory','Batches','Transfers','Orders','Suppliers','History','Forecast','3D network',...(user.role==='admin'?['Team','Audit']:[])].map(label=>
-        <button key={label} aria-pressed={tab===label} onClick={()=>{setReview(false);setDraft(null);setTab(label);notify('')}}>{label}</button>)}</div>
+      <div className="segmented">{['Inventory','Batches','Transfers','Logistics','Orders','Suppliers','History','Forecast','3D network',...(user.role==='admin'?['Team','Audit']:[])].map(label=>
+        <button key={label} aria-pressed={tab===label} onClick={()=>{setReview(false);setDraft(null);pick(null);setTab(label);notify('')}}>{label}</button>)}</div>
       <button className={secondary} onClick={()=>run(refresh)}><RefreshCw size={15}/>Refresh</button>
     </div>
     {saved&&<p role="status" className="success-text">{saved}</p>}
@@ -266,7 +268,11 @@ function Workspace({user,run,expire}){
     {tab==='Forecast'&&<Suspense fallback={<p>Loading forecast…</p>}>
       <Forecast purchase={purchase} match={match} send={send} review={review} revision={items} load={days=>api('forecast?horizon='+days,null,user)}/>
     </Suspense>}
-    {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>api('map',null,user)} staff/></Suspense>}
+    {tab==='Logistics'&&<Suspense fallback={<p>Loading logistics…</p>}>
+      <Logistics user={user} transfers={transfers} submit={submit} load={path=>api(path,null,user)}
+        trip={trip} track={id=>{pick(id);setTab('3D network')}}/>
+    </Suspense>}
+    {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork track={trip} revision={feed.revision} load={()=>api('map',null,user)} staff/></Suspense>}
     {tab==='Audit'&&<Audit user={user} revision={items}/>}
     {tab==='Team'&&<Team run={run} user={user}/>}
     {tab==='History'&&<section className="surface">
@@ -302,7 +308,9 @@ function Workspace({user,run,expire}){
             {t.donor===user.facility_id&&t.status==='pending'&&<p>Available here · {format(items.find(i=>i.name===t.name)?.available)}</p>}
             <details><summary>Activity</summary>{t.history.map(h=><p key={h.status}>{h.status} · {date(h.at)}</p>)}</details>
           </div>
-          <div className="staff-row">{t.actions.map(action=><button key={action} className={['reject','cancel'].includes(action)?secondary:primary}
+          <div className="staff-row">{(t.actions.includes('dispatch')||t.managed&&t.status==='dispatched')&&<button className={secondary}
+            onClick={()=>{pick(t.id);setTab('Logistics')}}>{t.managed?'Delivery details':'Fleet dispatch'}</button>}
+          {t.actions.filter(a=>a!=='receive'||!t.managed).map(action=><button key={action} className={['reject','cancel'].includes(action)?secondary:primary}
             onClick={()=>{if(confirm(action.toUpperCase()+' transfer #'+t.id+' for '+t.units+' '+t.unit+'?'))submit('transfers/'+t.id+'/'+action,{})}}>
               {action[0].toUpperCase()+action.slice(1)}</button>)}</div>
         </article>)}
