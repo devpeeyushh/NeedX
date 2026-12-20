@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
+from app.forecast import forecast
 from app.staff import authorize, current, require_header, transaction
 from app.stock import Quantity, record
 from app.logistics import Handover, depart, arrive
@@ -77,6 +78,7 @@ class Leg(BaseModel):
 
 
 class PlanRequest(Quantity):
+    recommendation: Literal[7,14,30] | None = None
     strategy: Strategy
     legs: list[Leg] = Field(min_length=1, max_length=3)
 
@@ -101,6 +103,17 @@ def submit_plan(body: PlanRequest, user=Depends(current), db=Depends(transaction
     expected = [(leg["donor"], leg["units"]) for leg in current_plan["legs"]]
     if expected != [(leg.donor, leg.units) for leg in body.legs]:
         raise HTTPException(409, "Availability changed. Review the updated plan.")
+    if body.recommendation:
+        items = forecast(db,recipient,body.recommendation)["items"]
+        gap = next((i["adaptive"]["gap"] for i in items if i["id"]==body.medicine),None)
+        if gap != body.units:
+            raise HTTPException(409,"The forecast changed. Recalculate the recommendation.")
+        db.execute(text("""
+            INSERT INTO decisions(plan,facility,actor,medicine,horizon,gap,outstanding,residual)
+            VALUES (:id,:site,:actor,:medicine,:days,:gap,:open,:residual)
+        """),dict(id=body.request_id,site=recipient,actor=user["id"],medicine=body.medicine,
+                  days=body.recommendation,gap=gap,open=gap-current_plan["needed"],
+                  residual=current_plan["remaining"]))
     created = []
     for index, leg in enumerate(body.legs):
         transfer = db.scalar(text("""

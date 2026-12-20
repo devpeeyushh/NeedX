@@ -15,6 +15,7 @@ from app.live import lifespan, stream
 from app.transfers import Strategy, router as transfer_router
 from app.planning import plan
 from app.stock import router as stock_router
+from app.intelligence import assess, question
 from app.emergency import scenario, simulate
 from app.logistics import router as logistics_router
 from app.purchasing import router as purchasing_router
@@ -59,7 +60,7 @@ def ready():
     from sqlalchemy.exc import SQLAlchemyError
     try:
         with engine.connect() as db:
-            if db.scalar(text("SELECT EXISTS(SELECT 1 FROM dataset) AND to_regclass('audit') IS NOT NULL")):
+            if db.scalar(text("SELECT EXISTS(SELECT 1 FROM dataset) AND to_regclass('decisions') IS NOT NULL")):
                 return {"status":"ready"}
     except SQLAlchemyError:
         pass
@@ -96,6 +97,11 @@ def reader_forecast(facility_id: int, horizon=Depends(window), db=Depends(reader
     if not result["items"] and not result["skipped"]:
         raise HTTPException(404, "Unknown facility")
     return result
+
+
+@api.get("/intelligence")
+def intelligence(params=Depends(question), db=Depends(reader)):
+    return assess(db,params)
 
 
 @api.get("/emergency")

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+from app.intelligence import assess, question, history
 from app.emergency import scenario, simulate
 from app.inventory import map_snapshot
 from app.forecast import forecast, window
@@ -33,6 +34,13 @@ class Adjustment(Quantity):
 @router.get("/forecast")
 def staff_forecast(horizon=Depends(window), user=Depends(current), db=Depends(transaction)):
     return forecast(db, user["facility_id"], horizon)
+
+
+@router.get("/intelligence")
+def intelligence(params=Depends(question), user=Depends(current), db=Depends(transaction)):
+    result = assess(db,params,user["facility_id"])
+    result["history"] = history(db,user["facility_id"])
+    return result
 
 
 @router.get("/emergency")
