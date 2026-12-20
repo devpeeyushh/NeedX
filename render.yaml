@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: needx
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: backend-development
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    dockerCommand: python -m app.render_start
+    healthCheckPath: /health
+    envVars:
+      - key: NEEDX_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false

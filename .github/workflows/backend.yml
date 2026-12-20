@@ -31,8 +31,7 @@ jobs:
         working-directory: backend
         run: |
           python -m pip install -r requirements-test.txt
-          python -m alembic upgrade head
-          python -m app.seed
+          python -c 'from app.render_start import initialize; initialize(); initialize()'
           python -m pytest -q
       - name: Build the demo and run the shared dashboard
         run: |
