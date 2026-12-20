@@ -8,6 +8,7 @@ from sqlalchemy import text
 from app.inventory import map_snapshot
 from app.forecast import forecast, window
 from app.live import publish
+from app.access import audit
 from app.staff import authorize, current, require_header, transaction
 
 router = APIRouter(prefix="/api/v1/staff", dependencies=[Depends(require_header)])
@@ -77,6 +78,7 @@ def record(db, user, medicine, delta, kind, note, request_id, release=0):
     """), dict(params, balance=balance))
     if movement is None:
         raise HTTPException(409, "Already recorded. Refresh inventory.")
+    audit(db, user["id"], "Stock " + kind, movement)
     return {"id": movement, "stock": balance}
 
 

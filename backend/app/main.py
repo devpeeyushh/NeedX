@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
 
 from app.db import engine
+from app.access import production, throttle
 from app.forecast import forecast, priorities, window
 from app.live import lifespan, stream
 from app.transfers import Strategy, router as transfer_router
@@ -32,7 +33,14 @@ async def invalid_fields(request: Request, error: RequestValidationError):
 
 @app.middleware("http")
 async def private_responses(request, call_next):
+    if production() and request.url.path not in ("/health", "/ready") and request.url.scheme != "https":
+        return JSONResponse({"detail":"HTTPS required."}, status_code=400)
     response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    if production() and request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -43,7 +51,21 @@ def health():
     return {"status": "ok"}
 
 
-def reader(credentials=Depends(HTTPBearer(auto_error=False))):
+@app.get("/ready")
+def ready():
+    from sqlalchemy.exc import SQLAlchemyError
+    try:
+        with engine.connect() as db:
+            if db.scalar(text("SELECT EXISTS(SELECT 1 FROM dataset) AND to_regclass('audit') IS NOT NULL")):
+                return {"status":"ready"}
+    except SQLAlchemyError:
+        pass
+    raise HTTPException(503, "Inventory unavailable")
+
+
+def reader(request: Request, credentials=Depends(HTTPBearer(auto_error=False))):
+    if production():
+        throttle("read", request.client.host, 1200)
     with engine.connect() as db:
         if not credentials or not db.scalar(text("""
             SELECT 1 FROM readers WHERE token_hash=:digest AND expires_at > now()

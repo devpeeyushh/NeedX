@@ -10,6 +10,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy import text
 
 from app.db import engine
+from app.access import production, mail_enabled, throttle
 from app.readers import digest
 
 log = logging.getLogger(__name__)
@@ -58,6 +59,8 @@ class Feed:
 
 @asynccontextmanager
 async def lifespan(app):
+    if production() and not mail_enabled():
+        raise RuntimeError("Production requires SMTP configuration")
     feed = app.state.feed = Feed()
     stop = Event()
     worker = Thread(target=listen, args=(asyncio.get_running_loop(), feed.distribute, stop), daemon=True)
@@ -77,8 +80,8 @@ def identity(scope, fingerprint):
             """), {"key": fingerprint})
         return db.scalar(text("""
             SELECT s.facility_id FROM staff_sessions t JOIN staff s ON s.id=t.staff_id
-            WHERE t.fingerprint=:key AND t.expires_at>now()
-        """), {"key": fingerprint})
+            WHERE t.fingerprint=:key AND t.expires_at>now() AND (s.verified OR :demo)
+        """), {"key": fingerprint, "demo": not production()})
 
 
 def scoped(change, facility):
@@ -95,9 +98,16 @@ def scoped(change, facility):
 
 async def stream(socket: WebSocket):
     expected = ("https" if socket.url.scheme == "wss" else "http") + "://" + socket.url.netloc
-    if socket.headers.get("origin") != expected:
+    if (production() and socket.url.scheme != "wss") or socket.headers.get("origin") != expected:
         await socket.close(code=1008)
         return
+    if production():
+        from fastapi import HTTPException
+        try:
+            await asyncio.to_thread(throttle, "socket", socket.client.host, 120)
+        except HTTPException:
+            await socket.close(code=1008)
+            return
     await socket.accept()
     feed = socket.app.state.feed
     queue = asyncio.Queue(maxsize=32)

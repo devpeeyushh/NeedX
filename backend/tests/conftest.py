@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -25,5 +27,5 @@ def database():
 
 @pytest.fixture
 def staff_client(database):
-    with TestClient(app, headers={"X-NeedX": "staff"}) as client:
+    with TestClient(app, client=(uuid4().hex, 50000), headers={"X-NeedX": "staff"}) as client:
         yield client
