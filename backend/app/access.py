@@ -1,4 +1,6 @@
 """Shared access controls for hospital accounts."""
+import http.client
+import json
 import logging
 import os
 import secrets
@@ -21,6 +23,8 @@ def production():
 
 
 def mail_enabled():
+    if os.getenv("RESEND_API_KEY"):
+        return bool(os.getenv("RESEND_FROM"))
     return all(os.getenv("SMTP_"+k) for k in ("HOST", "USER", "PASSWORD", "FROM"))
 
 
@@ -45,18 +49,34 @@ def throttle(scope, identity, limit):
 
 def send_code(email, purpose, code):
     message = EmailMessage()
-    message["From"] = os.environ["SMTP_FROM"]
+    api_key = os.getenv("RESEND_API_KEY")
+    message["From"] = os.environ["RESEND_FROM" if api_key else "SMTP_FROM"]
     message["To"] = email
     message["Subject"] = "NeedX password reset" if purpose == "reset" else "Verify your NeedX email"
     message.set_content(f"Your one-time NeedX code is {code}\nIt expires in 15 minutes. "
                         "Ignore this message if you did not request it.")
     try:
+        if api_key:
+            # Fixed HTTPS endpoint. Never log message bodies or follow redirects.
+            client = http.client.HTTPSConnection("api.resend.com", timeout=10)
+            try:
+                payload = {"from": str(message["From"]), "to": [email],
+                           "subject": str(message["Subject"]), "text": message.get_content()}
+                client.request("POST", "/emails", json.dumps(payload), {
+                    "Authorization": "Bearer "+api_key, "Content-Type": "application/json",
+                    "User-Agent": "NeedX/1.0"})
+                status = client.getresponse().status
+                if not 200 <= status < 300:
+                    logging.getLogger(__name__).error("Resend rejected mail (HTTP %d).", status)
+            finally:
+                client.close()
+            return
         with smtplib.SMTP_SSL(os.environ["SMTP_HOST"], int(os.getenv("SMTP_PORT", "465")),
                              context=ssl.create_default_context(), timeout=10) as server:
             server.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"])
             server.send_message(message)
-    except (OSError, ValueError):
-        logging.getLogger(__name__).error("Mail delivery failed. Check SMTP configuration.")
+    except (OSError, ValueError, http.client.HTTPException):
+        logging.getLogger(__name__).error("Mail delivery failed. Check mail configuration.")
 
 
 def issue_code(db, email, purpose, tasks):

@@ -61,7 +61,7 @@ class Feed:
 @asynccontextmanager
 async def lifespan(app):
     if production() and not mail_enabled():
-        raise RuntimeError("Production requires SMTP configuration")
+        raise RuntimeError("Production requires Resend or SMTP configuration")
     feed = app.state.feed = Feed()
     stop = Event()
     worker = Thread(target=listen, args=(asyncio.get_running_loop(), feed.distribute, stop), daemon=True)
