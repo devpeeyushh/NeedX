@@ -65,10 +65,15 @@ def map_snapshot(db, facility=None):
             item.update(criticalItem=node["critical_medicine"], daysRemaining=node["lowest_days_remaining"])
         hospitals.append(item)
     routes = db.execute(text("""
-        SELECT donor, recipient FROM transfers WHERE status='dispatched'
-        AND (:reader OR :facility IN (donor, recipient)) ORDER BY id
-    """), {"reader": facility is None, "facility": facility or 0})
-    return {"hospitals": hospitals, "routes": [[a, b] for a, b in routes if a in nodes and b in nodes]}
+        SELECT t.id,t.donor,t.recipient,j.started,j.minutes,j.route,j.km,j.delay,j.stopped,
+               j.urgent,j.chilled,j.warning,CASE WHEN NOT :reader THEN v.label END AS vehicle
+        FROM transfers t LEFT JOIN journeys j ON j.transfer=t.id
+        LEFT JOIN fleet v ON v.id=j.vehicle WHERE t.status='dispatched'
+        AND (:reader OR :facility IN (donor, recipient)) ORDER BY t.id
+    """), {"reader": facility is None, "facility": facility or 0}).mappings()
+    trips = [dict(r) for r in routes if r.donor in nodes and r.recipient in nodes]
+    return {"hospitals": hospitals, "routes": [[r["donor"], r["recipient"]] for r in trips],
+            "journeys": trips, "server_time": db.scalar(text("SELECT clock_timestamp()"))}
 
 
 def distance(a, b):

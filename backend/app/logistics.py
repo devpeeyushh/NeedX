@@ -142,6 +142,68 @@ def label(transfer: int, user=Depends(current), db=Depends(transaction)):
     return {"code":code, "image":segno.make_qr(code).png_data_uri(scale=6)}
 
 
+@router.post("/journeys/{transfer}/simulate/{action}")
+def simulate(transfer: int, action: Literal["delay","excursion","review"],
+             user=Depends(current), db=Depends(transaction)):
+    authorize(user, "admin","manager")
+    row = db.execute(text("""
+        SELECT t.donor,t.recipient,j.chilled,j.warning FROM journeys j JOIN transfers t ON t.id=j.transfer
+        WHERE j.transfer=:id AND j.finished IS NULL AND :f IN (t.donor,t.recipient)
+        FOR UPDATE OF j
+    """), dict(id=transfer, f=user["facility_id"])).first()
+    if not row:
+        raise HTTPException(404,"Active shipment not found.")
+    if action == "review":
+        authorize(user,"admin")
+        if user["facility_id"] != row.recipient or not row.warning:
+            raise HTTPException(409,"Recipient review unavailable.")
+        db.execute(text("UPDATE journeys SET warning=false WHERE transfer=:id"), dict(id=transfer))
+        message = "Simulated temperature alert reviewed"
+    elif user["facility_id"] != row.donor:
+        raise HTTPException(403,"Only the sender can change the simulation.")
+    elif action == "delay":
+        db.execute(text("""
+            UPDATE journeys SET delay=delay+15, stopped=greatest(now(),stopped)+interval '15 minutes'
+            WHERE transfer=:id
+        """),dict(id=transfer))
+        message = "Simulated delay +15 min"
+    else:
+        if not row.chilled or row.warning:
+            raise HTTPException(409,"No active refrigerated simulation available.")
+        db.execute(text("UPDATE journeys SET warning=true,excursion=true WHERE transfer=:id"),dict(id=transfer))
+        message = "Simulated temperature alert"
+    return notify(db,user,message,transfer,[row.donor,row.recipient])
+
+
+@router.get("/logistics")
+def report(user=Depends(current), db=Depends(transaction)):
+    params = dict(f=user["facility_id"])
+    stats = db.execute(text("""
+        SELECT count(*) FILTER(WHERE finished IS NOT NULL) AS delivered,
+               count(*) FILTER(WHERE finished IS NULL) AS active,
+               count(*) FILTER(WHERE coalesce(finished,now())>started+minutes*interval '1 minute'
+                                    OR delay>0) AS delayed,
+               count(*) FILTER(WHERE excursion) AS excursions,
+               round(avg(extract(epoch FROM finished-started)/60),1) AS average,
+               coalesce(sum(cost) FILTER(WHERE t.donor=:f),0) AS outbound_cost
+        FROM journeys j JOIN transfers t ON t.id=j.transfer WHERE :f IN (t.donor,t.recipient)
+    """),params).mappings().one()
+    rows = db.execute(text("""
+        SELECT j.transfer, j.started,j.finished,j.route,j.minutes,j.km,j.delay,j.cost,j.warning,
+               j.chilled,j.excursion,j.urgent,j.vehicle IS NOT NULL AS managed,
+               j.started+(j.minutes+j.delay)*interval '1 minute' AS eta,
+               j.finished>j.started+j.minutes*interval '1 minute' AS late,
+               v.label AS vehicle,CASE WHEN t.donor=:f THEN d.label END AS driver,
+               t.donor,t.recipient,a.name AS sender,b.name AS receiver
+        FROM journeys j JOIN transfers t ON t.id=j.transfer
+        JOIN facilities a ON a.id=t.donor JOIN facilities b ON b.id=t.recipient
+        LEFT JOIN fleet v ON v.id=j.vehicle LEFT JOIN fleet d ON d.id=j.driver
+        WHERE :f IN (t.donor,t.recipient)
+        ORDER BY j.finished DESC NULLS FIRST,j.started DESC
+    """),params).mappings()
+    return dict(stats=dict(stats),trips=[dict(r) for r in rows])
+
+
 def arrive(db, row, body, actor):
     journey = db.execute(text("""
         SELECT *, valid_until>now() AS valid FROM journeys WHERE transfer=:id FOR UPDATE

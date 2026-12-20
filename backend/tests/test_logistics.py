@@ -57,7 +57,28 @@ def test_vehicle_lock_and_handover(database,staff_client):
     assert c.post(label).status_code == 404
     assert c.post(path+"/receive").status_code == 409
     assert c.post(path+"/receive",json=dict(code=old["code"])).status_code == 409
+    controls = f"{base}/journeys/{first}/simulate/"
+    assert c.post(controls+"delay").status_code == 403
+    join(database,c,1,"manager")
+    assert c.post(controls+"delay").is_success
+    assert c.post(controls+"excursion").is_success
+    details = c.get(base+"/map").json()["journeys"][0]
+    assert details["warning"] and details["delay"] == 15 and details["vehicle"]
+    from app.inventory import map_snapshot
+    snapshot = map_snapshot(database)["journeys"][0]
+    assert snapshot["vehicle"] is None and "driver" not in snapshot and "proof" not in snapshot
+    join(database,c,3,"admin")
+    assert not c.get(base+"/logistics").json()["trips"]
+    assert c.post(controls+"review").status_code == 404
+    join(database,c,2,"manager")
+    assert c.post(controls+"review").status_code == 403
+    assert c.post(path+"/receive",json=dict(code=current["code"])).status_code == 409
+    join(database,c,2,"admin")
+    assert c.post(controls+"review").is_success
     assert c.post(path+"/receive",json=dict(code=current["code"])).is_success
+    report = c.get(base+"/logistics").json()
+    assert report["stats"]["delivered"] == report["stats"]["excursions"] == report["stats"]["delayed"] == 1
+    assert report["trips"][0]["driver"] is None
     assert c.post(path+"/receive",json=dict(code=current["code"])).status_code == 409
     join(database,c,1,"admin")
     assert c.post(other+"/dispatch",json=body).is_success
