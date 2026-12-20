@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react'
 import {Bell, Radio, X} from 'lucide-react'
 
 function describe(event){
+  if(event.kind==='logistics')return event.action+' · #'+event.reference
   if(event.kind==='purchasing')return event.action
   if(event.kind==='transfer') return 'Transfer #'+event.transfer+' · '+event.status
   if(event.kind==='stock'){

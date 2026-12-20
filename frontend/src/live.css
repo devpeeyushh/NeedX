@@ -4,7 +4,10 @@
 .live-atlas{position:relative;height:clamp(360px,52vh,660px);overflow:hidden;color:#fff}
 .live-atlas .world,.live-atlas .terrain,.live-atlas .map-frame{width:100%;height:100%;mask-image:none}
 .atlas-summary,.atlas-panel>p{padding:16px;font-size:.88rem}
-.atlas-summary ul{padding-left:18px;max-height:9em;overflow:auto;line-height:1.6}
+.atlas-summary ul{padding:0;max-height:18em;overflow:auto;line-height:1.6;list-style:none}
+.atlas-summary li{border-top:1px solid var(--edge);padding:12px 0;overflow-wrap:anywhere}
+.atlas-summary li button{margin:4px 10px}
+.atlas-summary progress{display:block;height:7px;margin-top:7px}
 .atlas-summary small{display:block;margin-top:8px;color:var(--muted)}
 .atlas-summary .status-dot{display:inline-block;margin-right:6px}
 .shared-actions,.forecast .surface-head{flex-wrap:wrap;gap:10px}

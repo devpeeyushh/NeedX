@@ -1,3 +1,4 @@
+import {progress,bend,tint} from './journey'
 import {useId,useState,useRef,useLayoutEffect} from 'react'
 import {Plus,Minus,LocateFixed} from 'lucide-react'
 import land from '../data/coastal-karnataka.json'
@@ -56,6 +57,14 @@ export default function CommandMap({hospitals,selectedId,activeDonorId,onSelect,
  if(!a||!b)return null
  const sx=x(a.lng),sy=y(a.lat),tx=x(b.lng),ty=y(b.lat)
  const color=e.type==='spillover'?'#ff90aa':'#c8b7ff'
+ if(e.trip){
+  const k=bend(e.trip),mx=(sx+tx)/2-(ty-sy)*k,my=(sy+ty)/2+(tx-sx)*k
+  const u=progress(e.trip)*2
+  return <g key={i} pointerEvents="none" stroke={tint(e.trip)} strokeWidth="3">
+   <polyline points={[sx,sy,mx,my,tx,ty].join(' ')} fill="none"/>
+   <circle cx={mx+(u<1?sx-mx:tx-mx)*Math.abs(1-u)} cy={my+(u<1?sy-my:ty-my)*Math.abs(1-u)} r="5"/>
+  </g>
+ }
  if(frame!==undefined){
   const path='M'+sx+' '+sy+' Q'+((sx+tx)/2+(ty-sy)*.32)+' '+((sy+ty)/2-(tx-sx)*.32)+' '+tx+' '+ty
   return <g key={frame+'-'+i} className="arc" pointerEvents="none">

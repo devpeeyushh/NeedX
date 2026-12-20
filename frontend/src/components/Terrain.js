@@ -1,3 +1,4 @@
+import {progress,bend,tint} from './journey'
 import * as T from 'three'
 import coast from '../data/coastal-karnataka.json'
 
@@ -131,18 +132,28 @@ export function mount(el,facilities,state,hover){
  let paths=[],previous,raf,last=0,width,height,drag,dx=0,dy=0,angle=1.06,pitch=.86,span=14,zoom=1,turn=0,tilt=0,target=new V(),lastFocus
  function updateRoutes(list,day){
   dispose(routes);routes.clear()
-  paths=list.map(([a,b,spill],i)=>{
+  paths=list.map(([a,b,spill,trip],i)=>{
    const start=positions.get(a).clone(),end=positions.get(b).clone()
    start.y+=.21;end.y+=.21
    const mid=start.clone().lerp(end,.5);mid.y+=.4+start.distanceTo(end)*.32
-   const curve=new T.QuadraticBezierCurve3(start,mid,end),color=spill?(day?0xb14505:0xff9265):(day?0x00637a:0x87ece7)
-   routes.add(new T.Mesh(new T.TubeGeometry(curve,36,.009,4,false),new T.MeshBasicMaterial({color,transparent:true,opacity:.77})))
+   if(trip){
+    mid.x-=(end.z-start.z)*bend(trip)
+    mid.z+=(end.x-start.x)*bend(trip)
+    mid.y=(mid.y+start.y)*.5
+   }
+   const curve=trip?new T.CurvePath():new T.QuadraticBezierCurve3(start,mid,end)
+   if(trip){
+    curve.add(new T.LineCurve3(start,mid))
+    curve.add(new T.LineCurve3(mid,end))
+   }
+   const color=trip?tint(trip):spill?(day?0xb14505:0xff9265):(day?0x00637a:0x87ece7)
+   routes.add(new T.Mesh(new T.TubeGeometry(curve,36,trip ? .022 : .009,4,false),new T.MeshBasicMaterial({color,transparent:true,opacity:.77})))
    const dot=new T.Group()
    function part(x,y,z,w,h,d,c){
     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:c}))
     mesh.position.set(x,y,z);dot.add(mesh)
    }
-   part(0,0,-.03,.096,.087,.132,spill?0xffffff:0x4ce4ed)
+   part(0,0,-.03,.096,.087,.132,trip?color:spill?0xffffff:0x4ce4ed)
    part(0,-.009,.07,.088,.069,.061,0xeaffff)
    part(0,.001,.102,.079,.026,.004,0x154663)
    part(0,.033,.063,.068,.015,.021,spill?0xff4646:0x078aab)
@@ -151,7 +162,8 @@ export function mount(el,facilities,state,hover){
     part(0,.046,-.03,.073,.006,.021,0xe42138)
    }
    for(const z of [-.06,.065])part(0,-.041,z,.104,.03,.032,0x102533)
-   routes.add(dot);return {dot,curve,i,aim:new V()}
+   if(trip)dot.scale.setScalar(2)
+   routes.add(dot);return {dot,curve,i,trip,aim:new V()}
   })
  }
  let dirty=true,previousFrame
@@ -182,8 +194,9 @@ export function mount(el,facilities,state,hover){
   if(lastFocus!==s.id){zoom=1;lastFocus=s.id}
   focus.visible=!!point
   if(point)focus.position.copy(point).y+=.075
-  target.lerp(point||new V(0,.1,0),lerp)
-  const desired=point?(s.wide?7:3.8):Math.max(9.4,(width<600?12.6:10.7)*height/width)
+  const tracked=!point&&s.routes[0]?.[4]&&paths[0].curve
+  target.lerp(point||(tracked?tracked.getPoint(.5):new V(0,.1,0)),lerp)
+  const desired=tracked?Math.max(3.5,(tracked.getLength()+1)*Math.max(1,height/width)):point?(s.wide?7:3.8):Math.max(9.4,(width<600?12.6:10.7)*height/width)
   span+=(desired/zoom-span)*lerp
   angle+=(1.06+turn+(still?0:dx)-angle)*lerp
   pitch+=(.86+tilt+(still?0:dy)-pitch)*lerp
@@ -199,10 +212,11 @@ export function mount(el,facilities,state,hover){
    pulses.setMatrixAt(i,ripple.scale(scale.setScalar(1.08+phase*(f.status==='critical'?2.3:1.4))))
   })
   pulses.instanceMatrix.needsUpdate=true
-  paths.forEach(({curve,dot,i,aim})=>{
-   const u=(i*.17+elapsed/5800+.1)%1
+  paths.forEach(({curve,dot,i,aim,trip})=>{
+   const u=trip?progress(trip):(i*.17+elapsed/5800+.1)%1
    curve.getPoint(u,dot.position)
-   dot.lookAt(curve.getPoint(Math.min(1,u+.01),aim))
+   curve.getTangent(u,aim)
+   dot.lookAt(aim.add(dot.position))
   })
   renderer.render(scene,camera)
  }
