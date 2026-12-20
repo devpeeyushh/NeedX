@@ -154,19 +154,24 @@ export function mount(el,facilities,state,hover){
    routes.add(dot);return {dot,curve,i,aim:new V()}
   })
  }
+ let dirty=true,previousFrame
  function resize(){
+  dirty=true
   width=el.clientWidth;height=el.clientHeight
   renderer.setPixelRatio(Math.min(devicePixelRatio,width<700?1.25:1.65))
   renderer.setSize(width,height,false)
  }
  const observer=new ResizeObserver(resize);observer.observe(el);resize()
- const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  function frame(t){
   raf=requestAnimationFrame(frame)
   if(!visible||document.hidden||!width||!height||t-last<(mobile?32:16))return
   if(!state.current.paused)elapsed+=Math.min(50,t-last)
   last=t
   const s=state.current, still=s.paused,lerp=still?1:.095
+  if(still&&!dirty&&previousFrame?.paused&&s.id===previousFrame.id&&s.day===previousFrame.day&&
+     s.wide===previousFrame.wide&&s.routes===previousFrame.routes&&s.hospitals===previousFrame.hospitals)return
+  dirty=false
+  previousFrame=s
   const changed=daylight.value!==Number(s.day)
   daylight.value=Number(s.day)
   scene.background.set(s.day?0x306e89:0x0b131a)
@@ -213,7 +218,7 @@ export function mount(el,facilities,state,hover){
  }
  canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,turn,tilt];canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{
-  if(drag){turn=drag[2]+(drag[0]-e.clientX)*.006;tilt=T.MathUtils.clamp(drag[3]+(e.clientY-drag[1])*.004,-.38,.52);hover(null);return}
+  if(drag){dirty=true;turn=drag[2]+(drag[0]-e.clientX)*.006;tilt=T.MathUtils.clamp(drag[3]+(e.clientY-drag[1])*.004,-.38,.52);hover(null);return}
   const f=pick(e);canvas.style.cursor=f?'pointer':'grab'
   dx=(e.offsetX/width-.5)*.11;dy=(e.offsetY/height-.5)*.07
   hover(f?{f,x:Math.max(110,Math.min(width-110,e.offsetX)),y:Math.max(150,e.offsetY)}:null)
@@ -224,6 +229,7 @@ export function mount(el,facilities,state,hover){
  canvas.onwebglcontextlost=()=>state.current.fail()
  el.append(canvas);raf=requestAnimationFrame(frame)
  return {control(action){
+  dirty=true
   if(action==='reset'){zoom=1;turn=tilt=dx=dy=0}
   else if(action==='rotate')turn+=Math.PI/6
   else zoom=T.MathUtils.clamp(zoom*action,.7,3.6)

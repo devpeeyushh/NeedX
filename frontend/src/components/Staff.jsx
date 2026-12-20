@@ -29,17 +29,37 @@ async function api(path, body, user) {
 }
 
 function Access({run}) {
-  const [register,setRegister] = useState(false)
+  const [mode,switchMode]=useState(0)
+  const [settings,configure]=useState({})
+  const [notice,tell]=useState('')
+  const register=mode===1, reset=mode===2
+  useEffect(()=>{api('access').then(configure).catch(()=>tell('Could not load email settings. Reload to retry.'))},[])
+  function sendCode(event){
+    const input=event.currentTarget.form.elements.email
+    if(!input.reportValidity())return
+    tell('')
+    run(async()=>{
+      await api('email-code',{email:input.value,purpose:reset?'reset':'verify'})
+      tell('If eligible, check your email for a code. It expires in 15 minutes.')
+    })
+  }
   const [newHospital,setNew] = useState(false)
   function submit(event){
     event.preventDefault()
-    const {email,password,code,name,type,lat,lon} = Object.fromEntries(new FormData(event.currentTarget))
-    const body = {email,password}
+    const {email,password,verification,code,name,type,lat,lon} = Object.fromEntries(new FormData(event.currentTarget))
+    const body = {email,password,verification}
+    tell('')
     if(register){
       body.code = code.trim()
       if(newHospital) body.hospital = {name,type,lat:Number(lat),lon:Number(lon)}
     }
     run(async()=>{
+      if(reset){
+        await api('reset-password',body)
+        switchMode(0)
+        tell('Password updated. Sign in again on each device.')
+        return
+      }
       await api(register?'register':'login',body)
       location.reload()
     })
@@ -51,11 +71,16 @@ function Access({run}) {
       <p>Manage stock, coordinate transfers and review your hospital’s activity.</p>
       <p>Training environment · Synthetic inventory</p>
     </div>
-    <form className="surface staff-form" onSubmit={submit}>
-      <div className="segmented">{['Sign in','Register'].map((label,i)=>
-        <button key={label} type="button" aria-pressed={register===!!i} onClick={()=>setRegister(!!i)}>{label}</button>)}</div>
+    <form className="surface staff-form" onSubmit={submit} key={mode}>
+      <div className="segmented">{['Sign in','Register',...(settings.email?['Reset']:[])].map((label,i)=>
+        <button key={label} type="button" aria-pressed={mode===i} onClick={()=>{switchMode(i);tell('')}}>{label}</button>)}</div>
       <label>Email<input required type="email" name="email" autoComplete="username"/></label>
-      <label>Password<input required name="password" type="password" autoComplete={register?'new-password':'current-password'} minLength={12} maxLength={128} placeholder="At least 12 characters"/></label>
+      {settings.email&&<>
+        <button className={secondary} type="button" onClick={sendCode}>{reset?'Send recovery code':'Send verification code'}</button>
+        <label>Email code{!reset&&!register?' · For unverified accounts':''}<input name="verification" required={reset||(register&&settings.required)} autoComplete="one-time-code" maxLength={64}/></label>
+      </>}
+      {notice&&<p role="status">{notice}</p>}
+      <label>{reset?'New password':'Password'}<input required name="password" type="password" autoComplete={register||reset?'new-password':'current-password'} minLength={12} maxLength={128} placeholder="At least 12 characters"/></label>
       {register&&<>
         <label>Invitation code<input required name="code" type="password" autoComplete="off" minLength={12}/></label>
         <label className="staff-check"><input type="checkbox" checked={newHospital} onChange={e=>setNew(e.target.checked)}/>New hospital</label>
@@ -68,7 +93,7 @@ function Access({run}) {
           </div>
         </>}
       </>}
-      <button className={primary}>{register?'Create account':'Open workspace'}</button>
+      <button className={primary}>{reset?'Update password':register?'Create account':'Open workspace'}</button>
     </form>
   </div>
 }
@@ -105,6 +130,30 @@ function StockForm({items,hospitals,transfer,submit,match,send}){
       <Planner key={item.id} item={item} load={match} send={send}/>
     </Suspense></div>}
   </div>
+}
+
+function Audit({user,revision}){
+  const [rows,show]=useState([])
+  const [before,page]=useState(null)
+  const [error,fail]=useState('')
+  useEffect(()=>{
+    let active=true
+    api(before?'audit?before='+before:'audit',null,user).then(data=>{
+      if(active){show(data);fail('')}
+    }).catch(e=>{if(active)fail(e.message)})
+    return ()=>{active=false}
+  },[user,before,revision])
+  return <section className="surface">
+    <header className="surface-head"><h2>{user.regional?'Regional':'Hospital'} audit log</h2>
+      <button className={secondary} disabled={!before} onClick={()=>page(null)}>Latest</button>
+    </header>
+    {error?<p className="notice" role="alert">{error}</p>:rows.length?rows.map(r=>
+      <article className="staff-line" key={r.id}>
+        <div><strong>{r.action}{r.reference&&' #'+r.reference}</strong><p>{r.hospital} · Staff #{r.actor}</p></div>
+        <small>{date(r.occurred_at)}</small>
+      </article>):<p className="empty">No entries on this page.</p>}
+    {rows.length===50&&<button className={secondary} onClick={()=>page(rows.at(-1).id)}>Older events</button>}
+  </section>
 }
 
 function Team({run,user}){
@@ -197,7 +246,7 @@ function Workspace({user,run,expire}){
         <div className="dashboard-stat" key={title}><span className="surface-icon"><Icon size={19}/></span><div><span>{title}</span><strong>{value}</strong></div></div>)}
     </div>
     <div className="staff-row staff-controls">
-      <div className="segmented">{['Inventory','Transfers','History','Forecast','3D network',...(user.role==='admin'?['Team']:[])].map(label=>
+      <div className="segmented">{['Inventory','Transfers','History','Forecast','3D network',...(user.role==='admin'?['Team','Audit']:[])].map(label=>
         <button key={label} aria-pressed={tab===label} onClick={()=>{setReview(false);setTab(label);notify('')}}>{label}</button>)}</div>
       <button className={secondary} onClick={()=>run(refresh)}><RefreshCw size={15}/>Refresh</button>
     </div>
@@ -206,6 +255,7 @@ function Workspace({user,run,expire}){
       <Forecast match={match} send={send} review={review} revision={items} load={days=>api('forecast?horizon='+days,null,user)}/>
     </Suspense>}
     {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>api('map',null,user)} staff/></Suspense>}
+    {tab==='Audit'&&<Audit user={user} revision={items}/>}
     {tab==='Team'&&<Team run={run} user={user}/>}
     {tab==='History'&&<section className="surface">
       <header className="surface-head"><h2>Stock history</h2></header>
@@ -271,7 +321,9 @@ export default function Staff(){
     <div className="page-heading">
       <div><h1>{user?user.hospital:'Staff access'}</h1>
         <p>{user?roles[user.role]+' · '+user.email+' · Synthetic data':'Use your hospital account or register with an invitation.'}</p></div>
-      <div className="workspace-actions"><ThemeToggle/>{user&&<button className={secondary} onClick={()=>run(async()=>{await api('logout',{});setUser(null)})}><LogOut size={16}/>Sign out</button>}</div>
+      <div className="workspace-actions"><ThemeToggle/>{user&&<button className={secondary} onClick={()=>{
+          if(confirm('End all sessions, including this one?'))run(async()=>{await api('revoke',{},user);setUser(null)})
+        }}>Sign out everywhere</button>}{user&&<button className={secondary} onClick={()=>run(async()=>{await api('logout',{});setUser(null)})}><LogOut size={16}/>Sign out</button>}</div>
     </div>
     {error&&<p className="notice" role="alert">{error}</p>}
     <fieldset disabled={busy} aria-busy={busy}>

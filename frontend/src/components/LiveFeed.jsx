@@ -106,7 +106,7 @@ export function LiveFeed({feed}){
     </div>
     {open&&<section className="surface live-notices">
       <header className="surface-head"><h2>Recent updates</h2><button className="icon-button" aria-label="Close notifications" onClick={()=>show(false)}><X size={16}/></button></header>
-      {notices.length?<><ol>{notices.map(({time,message},i)=><li key={i}><small>{time}</small>{message}</li>)}</ol>
+      {notices.length?<><ol tabIndex={0} aria-label="Recent notifications">{notices.map(({time,message},i)=><li key={i}><small>{time}</small>{message}</li>)}</ol>
         <button className="button button-secondary" onClick={feed.clear}>Clear notifications</button></>:<p>No new updates this session.</p>}
     </section>}
   </div>
