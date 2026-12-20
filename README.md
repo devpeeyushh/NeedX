@@ -2,6 +2,10 @@
 
 Open NeedX.html in Chrome for an offline demo, or follow [the deployment guide](DEPLOYMENT.md) to publish the site. No Python, database server or API key is required.
 
+## Phase 12 · Deploy the shared demo
+
+Follow the [Render Free, Neon and Resend guide](deploy/render/README.md) to launch from `backend-development`. The [Blueprint](render.yaml) builds the frontend and API together. The guide includes first administrator access and a live verification checklist. Use synthetic data only.
+
 ## Phase 11 · Hospital digital twin
 
 On the shared service, choose **3D network → Digital twin** in Staff or the shared Command Center. Use **Adjust scenario** to simulate a supply surge and a delivery. Compare all three paths day by day or save a local replay. See [the simulation guide](backend/README.md#phase-11-hospital-digital-twin).
