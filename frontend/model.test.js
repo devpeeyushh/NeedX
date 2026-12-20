@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {apiFetch,resetInventory,unpack} from './src/api/client.js'
 globalThis.window={needxSample:JSON.parse(readFileSync('../site/sample.json'))}
-assert.deepEqual(unpack(window.needxSample.columns,window.needxSample.fractions),
+assert.deepEqual(unpack(window.needxSample.rice,window.needxSample.fractions,3700),
  JSON.parse(readFileSync('../data/sample.json')).samples.map(row=>row.slice(2)))
 const store=new Map()
 globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}

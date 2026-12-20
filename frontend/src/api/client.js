@@ -7,15 +7,22 @@ function distance(a,b){
  return 12742*Math.asin(Math.sqrt(Math.sin((a.lat-b.lat)*rad/2)**2+
  Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((a.lon-b.lon)*rad/2)**2))
 }
-export function unpack(packed,fractions){
+export function unpack(packed,fractions,size){
  const bytes=atob(packed)
  const rows=[]
- const size=bytes.length/9
+ let pos=size*24
+ function bit(){
+  if(pos>=bytes.length*8)throw Error('Incomplete inventory')
+  return bytes.charCodeAt(pos>>3)>>(pos++%8)&1
+ }
  for(let i=0;i<size;i++){
-  const row=[fractions[i]??bytes.charCodeAt(i)*256+bytes.charCodeAt(size+i)]
-  let sum=0
-  for(let j=0;j<7;j++){
-   const n=(bytes.charCodeAt((j+2)*size+i)+(j?Math.round(sum/j):0))&255
+  let sum=bytes.charCodeAt(i*3+2)
+  const row=[fractions[i]??bytes.charCodeAt(i*3)*256+bytes.charCodeAt(i*3+1),sum]
+  for(let j=1;j<7;j++){
+   let u=0
+   while(bit())u+=4
+   u+=bit()+2*bit()
+   const n=Math.round(sum/j)+((u>>1)^-(u&1))
    sum+=n
    row.push(n)
   }
@@ -26,9 +33,9 @@ export function unpack(packed,fractions){
 async function database(){
  sample??=(window.needxSample ? Promise.resolve({ok:true,json:()=>window.needxSample}) : fetch('/sample.json')).then(async response=>{
   if(!response.ok) throw Error('Sample inventory unavailable.')
-  const {facilities,medicines,samples,values,columns,fractions}=await response.json()
+  const {facilities,medicines,samples,values,rice,fractions}=await response.json()
   const meds=new Map(medicines.map(m=>[m.id,m]))
-  const rows=(samples||(values||unpack(columns,fractions)).map((data,i)=>[facilities[Math.floor(i/medicines.length)].id,medicines[i%medicines.length].id,...data])).map(([id,mid,stock,...history],index)=>({
+  const rows=(samples||(values||unpack(rice,fractions,facilities.length*medicines.length)).map((data,i)=>[facilities[Math.floor(i/medicines.length)].id,medicines[i%medicines.length].id,...data])).map(([id,mid,stock,...history],index)=>({
    index,id,mid,stock,...{name:meds.get(mid).name,unit:meds.get(mid).unit},
    demand:Math.max(1,history.reduce((v,n,i)=>v+n*[1,1,2,2,4,4,6][i],0)/20)
   }))
