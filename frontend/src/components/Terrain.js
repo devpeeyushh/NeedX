@@ -105,13 +105,23 @@ export function mount(el,facilities,state,hover){
  const ring=()=>new T.RingGeometry(.9,1,40).rotateX(-Math.PI/2)
  const bases=batch(ring(),new T.MeshBasicMaterial(),pads)
  const pulses=batch(ring(),new T.MeshBasicMaterial({transparent:true}),pads)
+ const zone=new T.Mesh(new T.RingGeometry(.98,1,96).rotateX(-Math.PI/2),
+  new T.MeshBasicMaterial({color:0xffc163,transparent:true,opacity:.65,depthWrite:false,depthTest:false}))
+ zone.renderOrder=1
+ scene.add(zone)
  let shown,elapsed=0
  const ripple=new T.Matrix4(),scale=new V()
  function paint(list){
   if(list===shown)return
   shown=list
+  const center=list.find(f=>f.radius)
+  zone.visible=!!center
+  if(center){
+   zone.position.copy(positions.get(center.id))
+   zone.scale.setScalar(center.radius*10/111)
+  }
   list.forEach((f,i)=>{
-   const color=new T.Color(tone[f.status])
+   const color=new T.Color(f.tint||tone[f.status])
    const r=f.status==='safe'?.042:.069
    markers.setMatrixAt(i,ripple.makeScale(r,r,r).setPosition(...dots[i].slice(0,3)))
    markers.setColorAt(i,color);bases.setColorAt(i,color);pulses.setColorAt(i,color)
@@ -146,8 +156,9 @@ export function mount(el,facilities,state,hover){
     curve.add(new T.LineCurve3(start,mid))
     curve.add(new T.LineCurve3(mid,end))
    }
-   const color=trip?tint(trip):spill?(day?0xb14505:0xff9265):(day?0x00637a:0x87ece7)
-   routes.add(new T.Mesh(new T.TubeGeometry(curve,36,trip ? .022 : .009,4,false),new T.MeshBasicMaterial({color,transparent:true,opacity:.77})))
+   const relief=spill&&zone.visible
+   const color=relief?0x73f3ff:trip?tint(trip):spill?(day?0xb14505:0xff9265):(day?0x00637a:0x87ece7)
+   routes.add(new T.Mesh(new T.TubeGeometry(curve,36,trip||relief ? .022 : .009,4,false),new T.MeshBasicMaterial({color,transparent:true,opacity:.77})))
    const dot=new T.Group()
    function part(x,y,z,w,h,d,c){
     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:c}))
@@ -162,7 +173,7 @@ export function mount(el,facilities,state,hover){
     part(0,.046,-.03,.073,.006,.021,0xe42138)
    }
    for(const z of [-.06,.065])part(0,-.041,z,.104,.03,.032,0x102533)
-   if(trip)dot.scale.setScalar(2)
+   if(trip||relief)dot.scale.setScalar(relief?1.4:2)
    routes.add(dot);return {dot,curve,i,trip,aim:new V()}
   })
  }

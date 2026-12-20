@@ -1,9 +1,11 @@
 import {progress,eta,tint} from './journey'
 import {useMemo,useEffect,useRef,useState} from 'react'
+import Emergency from './Emergency'
 import {World} from './Network'
 import {statusOf} from '../utils/status'
 
-export default function LiveNetwork({load,revision,staff,track}){
+export default function LiveNetwork({load,revision,staff,track,simulate,draft}){
+  const [drill,open]=useState(false)
   const [focus,follow]=useState(track)
   const [,tick]=useState(0)
   const [data,setData]=useState()
@@ -42,12 +44,14 @@ export default function LiveNetwork({load,revision,staff,track}){
   return <section className="surface atlas-panel" aria-label="Live hospital network">
     {error&&<p role="alert">Network update failed. Data may be outdated. <button className="button button-secondary" onClick={()=>refresh(n=>n+1)}>Retry</button></p>}
     {!data&&!error&&<p role="status">Loading hospitals…</p>}
-    {data&&<>
+    {data&&(drill?<Emergency hospitals={data.hospitals} facility={staff} center={id||staff} simulate={simulate} draft={draft}
+      paused={paused} setPaused={setPaused} close={()=>open(false)}/>:<>
       <header className="surface-head">
         <select aria-label="Focus hospital" value={id??''} onChange={e=>select(Number(e.target.value)||null)}>
           <option value="">All {data.hospitals.length} hospitals</option>
           {data.hospitals.map(f=><option key={f.id} value={f.id}>{f.name} · {statusOf(f.status).label}</option>)}
         </select>
+        <button className="button button-secondary" onClick={()=>open(true)}>Emergency drill</button>
         <strong role="status">In transit · {data.routes.length}</strong>
       </header>
       <div className="live-atlas"><World hospitals={data.hospitals} routes={routes} id={id}
@@ -64,7 +68,7 @@ export default function LiveNetwork({load,revision,staff,track}){
           </li>)}</ul>}
         <small>Hospitals with forecast history · {staff?'Your hospital’s dispatches and incoming shipments':'All dispatched shipments'} · Simulated routes, positions and temperatures</small>
       </div>
-    </>}
+    </>)}
   </section>
 }
 

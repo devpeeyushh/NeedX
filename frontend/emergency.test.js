@@ -1,0 +1,41 @@
+import {browser,register,audit,button,errors} from './staff-browser.js'
+import assert from 'node:assert/strict'
+
+try{
+  const page=await register(22,1440)
+  page.setDefaultTimeout(15000)
+  const click=name=>button(page,name).click()
+  const panel=page.locator('.drill')
+  await click('3D network')
+  await click('Emergency drill')
+  await panel.getByText(/ORS \(/).waitFor()
+  await panel.locator('.terrain canvas,.map-frame svg').first().waitFor()
+  const gap=panel.locator('.drill-stats strong').nth(2)
+  const before=await gap.innerText()
+  await click('With relief')
+  assert.notEqual(await gap.innerText(),before)
+  await page.getByLabel('Relief routes').waitFor()
+  for(const width of [1440,768,390]){
+    await page.setViewportSize({width,height:1000})
+    if(width===768)await click('Dark mode')
+    await panel.evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-78,behavior:'instant'}))
+    await audit(page,'emergency-'+width)
+  }
+  await panel.getByRole('combobox',{name:'Scenario'}).selectOption('Epidemic')
+  await panel.getByText(/Oxygen \(/).waitFor()
+  await panel.getByRole('combobox',{name:'Scenario'}).selectOption('Mass casualty')
+  await panel.getByText(/Normal Saline/).waitFor()
+  await panel.getByRole('combobox',{name:'Radius'}).selectOption('10')
+  await panel.getByRole('combobox',{name:'Demand'}).selectOption('2')
+  await page.getByLabel('Affected hospitals').waitFor()
+  await click('Return to live network')
+  await click('Emergency drill')
+  await click('With relief')
+  await button(page,'Review request').first().click()
+  assert.equal(await page.locator('.staff-form select:not([name])').first().inputValue(),'MED_39')
+  assert.ok(Number(await page.locator('[name=units]').inputValue())>0)
+  assert.ok(Number(await page.locator('[name=donor]').inputValue())>0)
+  await page.getByText('No transfers for this hospital yet.').waitFor()
+  assert.deepEqual(errors,[])
+  console.log('Emergency scenarios, relief comparison, responsive views and draft passed.')
+}finally{await browser.close()}

@@ -2,6 +2,10 @@
 
 Open NeedX.html in Chrome for an offline demo, or follow [the deployment guide](DEPLOYMENT.md) to publish the site. No Python, database server or API key is required.
 
+## Phase 9 · Emergency response
+
+On the shared service, open **3D network → Emergency drill** in Staff or the read-only Command Center. Compare projected seven-day shortages before and after simulated relief. The [drill guide](backend/README.md#phase-9-emergency-drills) explains how the model works and how to review a proposed transfer.
+
 ## Phase 8 · Fleet and deliveries
 
 In the shared service, open **Staff → Logistics** to register synthetic fleet IDs. Use **Transfers → Fleet dispatch** after approval, then **Track on map** to follow a shipment in the 3D network. See the [delivery walkthrough](backend/README.md#phase-8-deliveries) for simulated routing, alerts and QR receipt.

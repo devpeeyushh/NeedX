@@ -75,12 +75,13 @@ export default function CommandMap({hospitals,selectedId,activeDonorId,onSelect,
  return <line key={i} className="route-line" x1={x(a.lng)} y1={y(a.lat)} x2={x(b.lng)} y2={y(b.lat)} stroke={e.type==='spillover'?'#ff90aa':'#c8b7ff'} strokeWidth="2" strokeDasharray="5 4"><title>{a.name} → {b.name}</title></line>
  })}
  {hospitals.slice().sort((a,b)=>priority(a)-priority(b)).map(f=>{
- const active=priority(f)===4,c=colors[f.status],r=preview&&w<400?3:4
+ const active=priority(f)===4,c=f.tint||colors[f.status],r=preview&&w<400?3:4
  return <g key={f.id} opacity={heat&&!active&&f.status==='safe'?.34:1} className='map-pin' transform={`translate(${x(f.lng)},${y(f.lat)})`} onClick={e=>{
  const p=drag.current
  if(onSelect&&(!p||Math.hypot(e.clientX-p[0],e.clientY-p[1])<5))onSelect(f.id)
  }}>
- <title>{f.name} · {statusOf(f.status).label}{f.daysRemaining!=null&&' · '+f.daysRemaining+' days'}</title>
+ {f.radius&&<circle pointerEvents="none" r={unit*f.radius/111} fill="none" stroke="#ffc163" strokeWidth="2"/>}
+ <title>{f.name} · {f.drill||statusOf(f.status).label}{f.daysRemaining!=null&&' · '+f.daysRemaining+' days'}</title>
  {frame!==undefined&&f.stockout&&<circle key={frame} className="shock" r="14" fill="#fd426338" stroke="#ff849d"/>}
  <circle r="10" fill="transparent"/>
  {active&&preview&&<circle className="focus-wave" r="17" fill="none" stroke="white" opacity=".5"/>}{active&&<circle r="11" fill="#b399ff55" stroke="white" strokeWidth="2"/>}

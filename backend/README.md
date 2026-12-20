@@ -104,6 +104,16 @@ Run `python -m alembic upgrade head` before starting the combined API. Migration
 
 For the browser purchasing test, run `node supply.test.js` from frontend with the same isolated server and variables as staff.test.js. The test uses a simulated camera and detector, creates synthetic records and checks the real API.
 
+## Phase 9 emergency drills
+
+Use the shared server at `/staff?view=network` or `/dashboard?shared=1`. Select **Emergency drill**, a scenario, an epicentre, a radius and a demand multiplier. The centre defaults to the focused hospital, the staff hospital or the first available location. Switch between **Before relief** and **With relief**. Select a list entry to focus on a hospital. Recalculate refreshes the plan, including any newly opened requests. No additional migration or external API is needed.
+
+- The simulation uses one illustrative supply per scenario. Flood uses ORS, epidemic uses oxygen and mass casualty uses saline. These are synthetic stress tests. They do not detect real events or provide clinical guidance.
+- Each site needs 90 consecutive days of observations. The existing adaptive model fits a daily estimate, then the drill applies the selected multiplier to seven days of demand inside the radius. Additional demand is the difference from the rounded baseline. Open transfers and purchases are assumed to arrive for planning purposes, including pending requests. This can overstate coverage.
+- Sites with the largest unmet share are served first, with absolute shortages breaking ties. Each draws on the nearest available outside donors. Capacity is decremented after each leg and retains the existing conservative 30-day reserve. The model assumes concurrent trips without checking vehicle availability. First arrival is the shortest modelled travel time. Surplus used is the share of eligible donor capacity allocated. Gaps closed counts hospitals with a positive gap fully covered by proposed legs.
+- Authenticated readers and staff can run the read-only simulation. Only managers and administrators at the proposed destination can open a prefilled transfer draft for that site. Review quantities, open commitments and availability before choosing **Send request**. Existing approvals and dispatch rules still apply. The scenario itself has no persistent incident record.
+- Run `NEEDX_TEST_DB=1 node emergency.test.js` from frontend with the isolated server used by staff.test.js. The test uses synthetic facility 22. Reader coverage runs in shared.test.js.
+
 ## Phase 8 deliveries
 
 Apply migration 011 with `python -m alembic upgrade head` before starting the new service. Use synthetic records only. Quick dispatch keeps the existing Receive action. Transfers already in transit before migration have no timing data and retain manual receipt.

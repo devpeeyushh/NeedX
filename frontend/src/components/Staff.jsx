@@ -100,8 +100,8 @@ function Access({run}) {
   </div>
 }
 
-function StockForm({items,hospitals,transfer,submit,match,send,purchase}){
-  const [id,setId] = useState(items[0].id)
+function StockForm({items,hospitals,transfer,submit,match,send,purchase,relief}){
+  const [id,setId] = useState(relief?.medicine||items[0].id)
   const item = items.find(i=>i.id===id)
   const [request,setRequest] = useState(()=>crypto.randomUUID())
   function save(event){
@@ -123,9 +123,9 @@ function StockForm({items,hospitals,transfer,submit,match,send,purchase}){
     <label>Supply<select value={id} onChange={e=>setId(e.target.value)}>{items.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
     <small>{format(item.available)} {item.unit} available here</small>
     {!transfer&&<small>Use Batches for dated receipts. Usage draws from the earliest unexpired lots first.</small>}
-    {transfer?<label>Donor hospital<select required name="donor" defaultValue=""><option value="">Choose hospital</option>{hospitals.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}</select></label>:
+    {transfer?<label>Donor hospital<select required name="donor" defaultValue={relief?.donor||""}><option value="">Choose hospital</option>{hospitals.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}</select></label>:
       <label>Change<select name="kind"><option value="receipt">Received stock</option><option value="usage">Used stock</option><option value="loss">Damaged or lost</option></select></label>}
-    <label>Units<input required type="number" name="units" min={1} max={10000000} step={1}/></label>
+    <label>Units<input required type="number" name="units" defaultValue={relief?.units} min={1} max={10000000} step={1}/></label>
     {!transfer&&<label>Reason or reference<input name="note" required maxLength={200} placeholder="Delivery reference or stock note"/></label>}
     <button className={primary}>{transfer?'Send request':'Save change'}</button>
     </form>
@@ -272,7 +272,9 @@ function Workspace({user,run,expire}){
       <Logistics user={user} transfers={transfers} submit={submit} load={path=>api(path,null,user)}
         trip={trip} track={id=>{pick(id);setTab('3D network')}}/>
     </Suspense>}
-    {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork track={trip} revision={feed.revision} load={()=>api('map',null,user)} staff/></Suspense>}
+    {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork track={trip} revision={feed.revision} load={()=>api('map',null,user)} staff={user.facility_id}
+      simulate={params=>api('emergency?'+params,null,user)}
+      draft={canEdit?leg=>{setDraft(leg);setTab('Transfers');notify('Review the simulated relief request before sending.')}:null}/></Suspense>}
     {tab==='Audit'&&<Audit user={user} revision={items}/>}
     {tab==='Team'&&<Team run={run} user={user}/>}
     {tab==='History'&&<section className="surface">
@@ -289,7 +291,7 @@ function Workspace({user,run,expire}){
       })}>Older entries</button>}
     </section>}
     {['Inventory','Transfers'].includes(tab)&&<div className={canEdit?'staff-grid':''}>
-      {canEdit&&<StockForm purchase={purchase} match={match} send={send} key={tab} items={items} hospitals={hospitals} transfer={tab==='Transfers'} submit={submit}/>}
+      {canEdit&&<StockForm relief={tab==='Transfers'&&draft?.donor?draft:null} purchase={purchase} match={match} send={send} key={tab} items={items} hospitals={hospitals} transfer={tab==='Transfers'} submit={submit}/>}
       {tab==='Inventory'?<section className="surface">
         <header className="surface-head"><h2>Supply balances</h2><label className="search"><input type="search" value={query} onChange={e=>search(e.target.value)} aria-label="Search stock" placeholder="Search stock"/></label></header>
         <div className="table-scroll" role="region" aria-label="Hospital stock" tabIndex={0}>
