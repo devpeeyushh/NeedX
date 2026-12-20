@@ -228,7 +228,7 @@ function InventoryDashboard({source, disconnect, auth, expire}) {
         <Forecast match={params=>source('/plan/'+selected.id+'?'+params)} key={selected.id} revision={hospitals} load={days=>source('/forecast/'+selected.id+'?horizon='+days)}/>
       </Suspense>}
     </div>}
-    {atlas&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>source('/map')} simulate={params=>source('/emergency?'+params)}/></Suspense>}
+    {atlas&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork read={path=>source('/'+path)} revision={feed.revision} load={()=>source('/map')} simulate={params=>source('/emergency?'+params)}/></Suspense>}
     <div className="dashboard-stats">
       {[['Facilities', hospitals.length, Building2, ''], ['Stable', counts.safe, CircleCheck, 'safe'], ['At risk', counts.warning, Activity, 'warning'], ['Critical', counts.critical, AlertCircle, 'critical']].map(([label, value, Icon, tone]) =>
         <div key={label} className="dashboard-stat"><span className={`surface-icon tone-${tone}`}><Icon size={20} /></span><div><span>{label}</span><strong>{loading && !hospitals.length ? '–' : value}</strong></div></div>)}

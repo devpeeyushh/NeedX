@@ -104,6 +104,17 @@ Run `python -m alembic upgrade head` before starting the combined API. Migration
 
 For the browser purchasing test, run `node supply.test.js` from frontend with the same isolated server and variables as staff.test.js. The test uses a simulated camera and detector, creates synthetic records and checks the real API.
 
+## Phase 10 supply intelligence
+
+Rebuild the combined service or install the updated requirements and run `python -m alembic upgrade head` (revision 012) before restarting. Open `/staff?view=network` or `/dashboard?shared=1` and select **3D network → Supply intelligence**.
+
+- Use the question box for one catalog supply and a 7, 14 or 30 day horizon. Try “Where is oxygen available in 14 days?” or “Which hospitals are at risk?” A duration in the question overrides the dropdown. Reset restores the seven-day overview. The local keyword parser filters forecasts and cannot execute commands or answer general questions.
+- The existing model learns from 90 consecutive synthetic daily observations. The score is the percentage of assessed hospitals with no projected gap across the selected supplies. Missing histories are excluded. The map compares available inventory with rounded projected demand. Green means covered, amber means a gap, red means at least half of demand is uncovered and grey means no forecast. The largest uncovered fraction determines priority. Availability means coverage for the horizon, not an offer to donate.
+- Regional readers can preview proposals. Staff see item details and submitted decision history for their own hospital only. Managers and administrators can compare nearest and fewest-donor strategies. Preview subtracts open transfer requests and purchases from the projected gap, then shows up to three donor legs with the existing 30-day reserve. The projected outcome assumes every commitment arrives. The live score still reflects available stock.
+- Sending a proposal rechecks the forecast and donor plan. Each donor must approve its request. Decision history lists the 30 most recent submitted recommendations and current transfer outcomes. Browsing and comparing plans do not create records.
+- A background worker checks every 30 seconds and stores the first regional snapshot per India inventory day. Downloading today's brief can also trigger capture. The PDF and CSV use that same fixed seven-day snapshot across all supplies. Days offline are not backfilled. No files are emailed. All results are for synthetic demonstrations.
+- Run `NEEDX_TEST_DB=1 node intelligence.test.js` from frontend against a freshly seeded disposable service with the same environment as staff.test.js. It creates and submits a synthetic request at hospital 67. The shared reader test covers preview-only access.
+
 ## Phase 9 emergency drills
 
 Use the shared server at `/staff?view=network` or `/dashboard?shared=1`. Select **Emergency drill**, a scenario, an epicentre, a radius and a demand multiplier. The centre defaults to the focused hospital, the staff hospital or the first available location. Switch between **Before relief** and **With relief**. Select a list entry to focus on a hospital. Recalculate refreshes the plan, including any newly opened requests. No additional migration or external API is needed.

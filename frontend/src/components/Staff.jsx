@@ -272,7 +272,7 @@ function Workspace({user,run,expire}){
       <Logistics user={user} transfers={transfers} submit={submit} load={path=>api(path,null,user)}
         trip={trip} track={id=>{pick(id);setTab('3D network')}}/>
     </Suspense>}
-    {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork track={trip} revision={feed.revision} load={()=>api('map',null,user)} staff={user.facility_id}
+    {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork read={path=>api(path,null,user)} send={canEdit?send:null} track={trip} revision={feed.revision} load={()=>api('map',null,user)} staff={user.facility_id}
       simulate={params=>api('emergency?'+params,null,user)}
       draft={canEdit?leg=>{setDraft(leg);setTab('Transfers');notify('Review the simulated relief request before sending.')}:null}/></Suspense>}
     {tab==='Audit'&&<Audit user={user} revision={items}/>}

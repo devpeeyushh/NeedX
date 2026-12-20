@@ -1,10 +1,12 @@
 import {progress,eta,tint} from './journey'
 import {useMemo,useEffect,useRef,useState} from 'react'
+import Intelligence from './Intelligence'
 import Emergency from './Emergency'
 import {World} from './Network'
 import {statusOf} from '../utils/status'
 
-export default function LiveNetwork({load,revision,staff,track,simulate,draft}){
+export default function LiveNetwork({load,revision,staff,track,simulate,draft,read,send}){
+  const [intel,show]=useState(false)
   const [drill,open]=useState(false)
   const [focus,follow]=useState(track)
   const [,tick]=useState(0)
@@ -44,13 +46,15 @@ export default function LiveNetwork({load,revision,staff,track,simulate,draft}){
   return <section className="surface atlas-panel" aria-label="Live hospital network">
     {error&&<p role="alert">Network update failed. Data may be outdated. <button className="button button-secondary" onClick={()=>refresh(n=>n+1)}>Retry</button></p>}
     {!data&&!error&&<p role="status">Loading hospitals…</p>}
-    {data&&(drill?<Emergency hospitals={data.hospitals} facility={staff} center={id||staff} simulate={simulate} draft={draft}
+    {data&&(intel?<Intelligence hospitals={data.hospitals} staff={staff} read={read} send={send}
+      paused={paused} setPaused={setPaused} close={()=>show(false)}/>:drill?<Emergency hospitals={data.hospitals} facility={staff} center={id||staff} simulate={simulate} draft={draft}
       paused={paused} setPaused={setPaused} close={()=>open(false)}/>:<>
       <header className="surface-head">
         <select aria-label="Focus hospital" value={id??''} onChange={e=>select(Number(e.target.value)||null)}>
           <option value="">All {data.hospitals.length} hospitals</option>
           {data.hospitals.map(f=><option key={f.id} value={f.id}>{f.name} · {statusOf(f.status).label}</option>)}
         </select>
+        <button className="button button-primary" onClick={()=>show(true)}>Supply intelligence</button>
         <button className="button button-secondary" onClick={()=>open(true)}>Emergency drill</button>
         <strong role="status">In transit · {data.routes.length}</strong>
       </header>

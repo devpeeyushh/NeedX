@@ -2,6 +2,10 @@
 
 Open NeedX.html in Chrome for an offline demo, or follow [the deployment guide](DEPLOYMENT.md) to publish the site. No Python, database server or API key is required.
 
+## Phase 10 · Supply intelligence
+
+Open **3D network → Supply intelligence** on the shared service. Try “Which hospitals will run out of oxygen in seven days?” Compare projected gaps, preview a donor plan or download the daily regional brief. See [the intelligence guide](backend/README.md#phase-10-supply-intelligence) for access, calculations and deployment.
+
 ## Phase 9 · Emergency response
 
 On the shared service, open **3D network → Emergency drill** in Staff or the read-only Command Center. Compare projected seven-day shortages before and after simulated relief. The [drill guide](backend/README.md#phase-9-emergency-drills) explains how the model works and how to review a proposed transfer.

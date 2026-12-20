@@ -1,3 +1,10 @@
+.intel .impact{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 74px);background:#081a23ed;color:white;border-left:3px solid #79e7e1;padding:12px;display:grid;gap:5px;pointer-events:none}
+.intel .impact small{color:#c6d7dd}
+.intel input{flex:1 1 22rem;min-width:0;border-radius:6px;border:1px solid var(--edge);padding:13px;background:var(--surface);color:var(--ink)}
+.intel summary{padding:12px 0;cursor:pointer;font-weight:700}
+.intel section{background:var(--wash);padding:14px;line-height:1.6}
+.intel .atlas-summary select{width:auto}
+.intel .atlas-summary li{padding:5px 0}
 .drill-controls,.drill-stats{display:grid;grid-template-columns:1fr 2fr 1fr 1fr;gap:14px;padding:14px 20px}
 .drill-controls label,.drill-stats>div{display:grid;gap:6px;min-width:0;font-size:.86rem}
 .drill-stats{grid-template-columns:repeat(6,1fr);background:var(--wash);border-block:1px solid var(--edge)}

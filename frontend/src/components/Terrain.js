@@ -142,7 +142,7 @@ export function mount(el,facilities,state,hover){
  let paths=[],previous,raf,last=0,width,height,drag,dx=0,dy=0,angle=1.06,pitch=.86,span=14,zoom=1,turn=0,tilt=0,target=new V(),lastFocus
  function updateRoutes(list,day){
   dispose(routes);routes.clear()
-  paths=list.map(([a,b,spill,trip],i)=>{
+  paths=list.map(([a,b,spill,trip,preview],i)=>{
    const start=positions.get(a).clone(),end=positions.get(b).clone()
    start.y+=.21;end.y+=.21
    const mid=start.clone().lerp(end,.5);mid.y+=.4+start.distanceTo(end)*.32
@@ -158,7 +158,7 @@ export function mount(el,facilities,state,hover){
    }
    const relief=spill&&zone.visible
    const color=relief?0x73f3ff:trip?tint(trip):spill?(day?0xb14505:0xff9265):(day?0x00637a:0x87ece7)
-   routes.add(new T.Mesh(new T.TubeGeometry(curve,36,trip||relief ? .022 : .009,4,false),new T.MeshBasicMaterial({color,transparent:true,opacity:.77})))
+   routes.add(new T.Mesh(new T.TubeGeometry(curve,36,trip||relief||preview ? .022 : .009,4,false),new T.MeshBasicMaterial({color,transparent:true,opacity:.77})))
    const dot=new T.Group()
    function part(x,y,z,w,h,d,c){
     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:c}))
@@ -173,7 +173,7 @@ export function mount(el,facilities,state,hover){
     part(0,.046,-.03,.073,.006,.021,0xe42138)
    }
    for(const z of [-.06,.065])part(0,-.041,z,.104,.03,.032,0x102533)
-   if(trip||relief)dot.scale.setScalar(relief?1.4:2)
+   if(trip||relief||preview)dot.scale.setScalar(relief?1.4:2)
    routes.add(dot);return {dot,curve,i,trip,aim:new V()}
   })
  }
