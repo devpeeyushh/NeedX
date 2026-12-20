@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
 from app.briefs import export
+from app import twin
 from app.intelligence import assess, question, history
 from app.emergency import scenario, simulate
 from app.inventory import map_snapshot
@@ -40,6 +41,11 @@ def staff_forecast(horizon=Depends(window), user=Depends(current), db=Depends(tr
 @router.get("/brief/{kind}")
 def daily_report(kind: Literal["pdf","csv"], user=Depends(current), db=Depends(transaction)):
     return export(db,kind)
+
+
+@router.get("/twin")
+def digital_twin(config=Depends(twin.settings), user=Depends(current), db=Depends(transaction)):
+    return twin.simulate(db,config)
 
 
 @router.get("/intelligence")

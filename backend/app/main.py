@@ -17,6 +17,7 @@ from app.live import lifespan, stream
 from app.transfers import Strategy, router as transfer_router
 from app.planning import plan
 from app.stock import router as stock_router
+from app import twin
 from app.intelligence import assess, question
 from app.emergency import scenario, simulate
 from app.logistics import router as logistics_router
@@ -104,6 +105,11 @@ def reader_forecast(facility_id: int, horizon=Depends(window), db=Depends(reader
 @api.get("/brief/{kind}")
 def daily_report(kind: Literal["pdf","csv"], db=Depends(reader)):
     return export(db,kind)
+
+
+@api.get("/twin")
+def digital_twin(config=Depends(twin.settings), db=Depends(reader)):
+    return twin.simulate(db,config)
 
 
 @api.get("/intelligence")
