@@ -1,5 +1,6 @@
 import {LiveFeed,useLiveFeed} from './LiveFeed'
 import {lazy,Suspense} from 'react'
+const Supply=lazy(()=>import("./Supply"))
 const Planner=lazy(()=>import("./Planner"))
 const Forecast=lazy(()=>import('./Forecast'))
 const LiveNetwork=lazy(()=>import('./LiveNetwork'))
@@ -17,7 +18,7 @@ async function api(path, body, user) {
   const response = await fetch('/api/v1/staff/'+path, {
     method: body ? 'POST' : 'GET',
     headers: {'Content-Type':'application/json', 'X-NeedX':'staff', ...(user && {'X-Staff-Id':String(user.id)})},
-    body: body && JSON.stringify(body),
+    body: body===true ? undefined : body && JSON.stringify(body),
     redirect:'error'
   })
   const data = await response.json()
@@ -98,7 +99,7 @@ function Access({run}) {
   </div>
 }
 
-function StockForm({items,hospitals,transfer,submit,match,send}){
+function StockForm({items,hospitals,transfer,submit,match,send,purchase}){
   const [id,setId] = useState(items[0].id)
   const item = items.find(i=>i.id===id)
   const [request,setRequest] = useState(()=>crypto.randomUUID())
@@ -120,6 +121,7 @@ function StockForm({items,hospitals,transfer,submit,match,send}){
     <h2>{transfer?'Request stock':'Record stock change'}</h2>
     <label>Supply<select value={id} onChange={e=>setId(e.target.value)}>{items.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
     <small>{format(item.available)} {item.unit} available here</small>
+    {!transfer&&<small>Use Batches for dated receipts. Usage draws from the earliest unexpired lots first.</small>}
     {transfer?<label>Donor hospital<select required name="donor" defaultValue=""><option value="">Choose hospital</option>{hospitals.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}</select></label>:
       <label>Change<select name="kind"><option value="receipt">Received stock</option><option value="usage">Used stock</option><option value="loss">Damaged or lost</option></select></label>}
     <label>Units<input required type="number" name="units" min={1} max={10000000} step={1}/></label>
@@ -127,7 +129,7 @@ function StockForm({items,hospitals,transfer,submit,match,send}){
     <button className={primary}>{transfer?'Send request':'Save change'}</button>
     </form>
     {transfer&&<div className="surface manual-plan"><Suspense fallback={<p>Loading planner…</p>}>
-      <Planner key={item.id} item={item} load={match} send={send}/>
+      <Planner purchase={purchase} key={item.id} item={item} load={match} send={send}/>
     </Suspense></div>}
   </div>
 }
@@ -200,6 +202,8 @@ function GapAlert({user,items,review}){
 
 function Workspace({user,run,expire}){
   const [review,setReview]=useState(false)
+  const [draft,setDraft]=useState(null)
+  function purchase(item){setDraft(item);setTab('Orders');notify('')}
   const [tab,setTab] = useState(new URLSearchParams(location.search).get('view')==='network'?'3D network':'Inventory')
   const [query,search] = useState('')
   const [data,setData] = useState(null)
@@ -235,24 +239,32 @@ function Workspace({user,run,expire}){
   const canEdit=user.role!=='viewer'
   const match=canEdit?params=>api('plan?'+params,null,user):null
   const send=(body,reset)=>submit('plans',body,()=>{reset();setTab('Transfers');setReview(false)})
+  const expiring=items.filter(i=>i.due||i.expired>0).length
   const actionCount=transfers.filter(t=>t.actions.some(a=>a!=='cancel')).length
   const filtered=items.filter(i=>i.name.toLowerCase().includes(query.trim().toLowerCase()))
   return <>
     <LiveFeed feed={feed}/>
     {stale&&<p role="alert" className="notice">Update failed. Refresh to retry.</p>}
     {tab!=='Forecast'&&<GapAlert user={user} items={items} review={mode=>{setReview(mode);setTab('Forecast');notify('')}}/>}
+    {expiring>0&&tab!=='Batches'&&<div className="gap-alert" role="status">
+      <strong>{expiring} {expiring===1?'supply has':'supplies have'} expired batches or stock due within 30 days</strong>
+      <button className={secondary} onClick={()=>setTab('Batches')}>Review expiry</button></div>}
     <div className="staff-stats">
       {[[Package,'Supplies',items.length],[ClipboardList,'Out of stock',items.filter(i=>!i.available).length],[ArrowLeftRight,'Awaiting action',actionCount]].map(([Icon,title,value])=>
         <div className="dashboard-stat" key={title}><span className="surface-icon"><Icon size={19}/></span><div><span>{title}</span><strong>{value}</strong></div></div>)}
     </div>
     <div className="staff-row staff-controls">
-      <div className="segmented">{['Inventory','Transfers','History','Forecast','3D network',...(user.role==='admin'?['Team','Audit']:[])].map(label=>
-        <button key={label} aria-pressed={tab===label} onClick={()=>{setReview(false);setTab(label);notify('')}}>{label}</button>)}</div>
+      <div className="segmented">{['Inventory','Batches','Transfers','Orders','Suppliers','History','Forecast','3D network',...(user.role==='admin'?['Team','Audit']:[])].map(label=>
+        <button key={label} aria-pressed={tab===label} onClick={()=>{setReview(false);setDraft(null);setTab(label);notify('')}}>{label}</button>)}</div>
       <button className={secondary} onClick={()=>run(refresh)}><RefreshCw size={15}/>Refresh</button>
     </div>
     {saved&&<p role="status" className="success-text">{saved}</p>}
+    {['Batches','Orders','Suppliers'].includes(tab)&&<Suspense fallback={<p>Loading supplies…</p>}>
+      <Supply key={tab} tab={tab} items={items} draft={draft} role={user.role}
+        load={path=>api(path,null,user)} submit={submit} vendors={()=>setTab('Suppliers')}/>
+    </Suspense>}
     {tab==='Forecast'&&<Suspense fallback={<p>Loading forecast…</p>}>
-      <Forecast match={match} send={send} review={review} revision={items} load={days=>api('forecast?horizon='+days,null,user)}/>
+      <Forecast purchase={purchase} match={match} send={send} review={review} revision={items} load={days=>api('forecast?horizon='+days,null,user)}/>
     </Suspense>}
     {tab==='3D network'&&<Suspense fallback={<p>Loading network…</p>}><LiveNetwork revision={feed.revision} load={()=>api('map',null,user)} staff/></Suspense>}
     {tab==='Audit'&&<Audit user={user} revision={items}/>}
@@ -261,7 +273,7 @@ function Workspace({user,run,expire}){
       <header className="surface-head"><h2>Stock history</h2></header>
       {!history.length&&<p className="empty">Receipts, usage, losses and deliveries will appear here.</p>}
       {history.map(row=><article className="staff-line" key={row.id}>
-        <div><strong>{row.name} · {row.kind}</strong><p>{row.note}</p><small>{row.actor} · {date(row.recorded_at)}</small></div>
+        <div><strong>{row.name} · {row.kind}</strong><p>{row.note}</p>{row.batches?.map((b,i)=><p key={i}>Batch {b.batch} · {b.units} {row.unit}</p>)}<small>{row.actor} · {date(row.recorded_at)}</small></div>
         <div><strong>{row.delta>0?'+':''}{format(row.delta)} {row.unit}</strong><p>Balance {format(row.balance)}</p></div>
       </article>)}
       {!!history.length&&history.length%50===0&&<button className={secondary} onClick={()=>run(async()=>{
@@ -271,13 +283,13 @@ function Workspace({user,run,expire}){
       })}>Older entries</button>}
     </section>}
     {['Inventory','Transfers'].includes(tab)&&<div className={canEdit?'staff-grid':''}>
-      {canEdit&&<StockForm match={match} send={send} key={tab} items={items} hospitals={hospitals} transfer={tab==='Transfers'} submit={submit}/>}
+      {canEdit&&<StockForm purchase={purchase} match={match} send={send} key={tab} items={items} hospitals={hospitals} transfer={tab==='Transfers'} submit={submit}/>}
       {tab==='Inventory'?<section className="surface">
         <header className="surface-head"><h2>Supply balances</h2><label className="search"><input type="search" value={query} onChange={e=>search(e.target.value)} aria-label="Search stock" placeholder="Search stock"/></label></header>
         <div className="table-scroll" role="region" aria-label="Hospital stock" tabIndex={0}>
           <table><thead><tr><th>Supply</th><th>On hand</th><th>Reserved</th><th>Available</th></tr></thead>
             <tbody>{filtered.map(item=><tr key={item.id}><th scope="row">{item.name}<br/><small>{item.unit}</small></th>
-              <td>{format(item.stock)}</td><td>{item.reserved}</td><td><strong>{format(item.available)}</strong></td></tr>)}</tbody>
+              <td>{format(item.stock)}{item.expired>0&&<small> · {item.expired} expired</small>}</td><td>{item.reserved}</td><td><strong>{format(item.available)}</strong></td></tr>)}</tbody>
           </table>
           {!filtered.length&&<p className="empty">No matching supplies.</p>}
         </div>

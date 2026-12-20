@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react'
 import {Bell, Radio, X} from 'lucide-react'
 
 function describe(event){
+  if(event.kind==='purchasing')return event.action
   if(event.kind==='transfer') return 'Transfer #'+event.transfer+' · '+event.status
   if(event.kind==='stock'){
     const label={loss:'Loss recorded',receipt:'Stock received',usage:'Usage recorded'}
@@ -19,6 +20,9 @@ export function useLiveFeed(auth, onChange, onExpired){
   useEffect(()=>{
     if(!auth)return
     let done=false, socket, retry, timer, watchdog, attempt=0, polling
+    // Match PostgreSQL stock_day() at midnight in India, including idle tabs.
+    const stockDay=()=>Math.floor((Date.now()+330*60000)/86400000)
+    let day=stockDay()
     let mapOnly=true
     function reload(){
       handlers.current.onChange()
@@ -43,6 +47,10 @@ export function useLiveFeed(auth, onChange, onExpired){
         if(done)return
         deadline()
         const event=JSON.parse(data)
+        if(stockDay()!==day){
+          day=stockDay()
+          if(event.kind!=='sync')reload()
+        }
         if(event.kind==='ping')return
         if(event.kind==='offline'){delayed();return}
         if(event.kind==='sync'){

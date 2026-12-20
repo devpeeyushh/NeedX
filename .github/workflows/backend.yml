@@ -46,6 +46,7 @@ jobs:
           curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8017/health
           node shared.test.js
           NEEDX_TEST_DB=1 node staff.test.js
+          NEEDX_TEST_DB=1 node supply.test.js
       - name: Build combined image
         run: docker build -f backend/Dockerfile -t needx:production .
       - name: Validate gateway and restore a backup on a disposable Compose network

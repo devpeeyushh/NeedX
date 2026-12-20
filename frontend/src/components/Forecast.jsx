@@ -27,7 +27,7 @@ function Usage({item,days,children}){
   </div>
 }
 
-export default function Forecast({load,revision,review=false,match,send}){
+export default function Forecast({load,revision,review=false,match,send,purchase}){
   const [adaptive,setAdaptive]=useState(review==='early')
   const [signals,flag]=useState(review==='signals')
   const [days,windowSize]=useState(review==='urgent'?7:14)
@@ -67,7 +67,7 @@ export default function Forecast({load,revision,review=false,match,send}){
         <button className="button button-secondary" aria-pressed={signals} disabled={!flagged.length&&!signals} onClick={()=>{flag(!signals);filter(false)}}>{signals?'Show all':'Anomalies'} ({flagged.length})</button>
       </div>
       {selected?<div className="forecast-body">
-        <Usage item={selected} days={days}>{match&&<Planner key={[selected.id,days,adaptive,selected.gap].join("-")} item={selected} load={match} send={send}/>}</Usage>
+        <Usage item={selected} days={days}>{match&&<Planner key={[selected.id,days,adaptive,selected.gap].join("-")} item={selected} load={match} send={send} purchase={purchase}/>}</Usage>
         <div className="table-scroll" role="region" aria-label="Projected supply gaps" tabIndex={0}>
           <table><thead><tr><th>Supply</th><th>Available</th><th>Usage</th><th>Gap</th><th>Cover</th></tr></thead>
           <tbody>{visible.map(i=><tr key={i.id}>

@@ -12,7 +12,14 @@ if(!process.argv.includes('--preview')){
  const sample=JSON.parse(readFileSync('../data/sample.json'))
  if(sample.facilities.length!==74 || sample.medicines.length!==50 || sample.samples.length!==3700)
   throw Error('The sample database must contain 74 facilities, 50 supplies and 3,700 inventory records.')
- writeFileSync(out+'/sample.json',JSON.stringify(sample))
+ // The catalog already identifies every row in facility/medicine order.
+ const {samples,...catalog}=sample
+ const values=samples.map(([id,mid,...data],i)=>{
+  if(catalog.facilities[Math.floor(i/catalog.medicines.length)].id!==id||
+    catalog.medicines[i%catalog.medicines.length].id!==mid)throw Error('Unexpected sample order')
+  return data
+ })
+ writeFileSync(out+'/sample.json',JSON.stringify({...catalog,values}))
  const template=readFileSync('index.html','utf8')
  const html=template.replace('/src/main.jsx','/main.js').replace('</head>','<link rel="stylesheet" href="/main.css"></head>')
  writeFileSync(out+'/index.html',html)

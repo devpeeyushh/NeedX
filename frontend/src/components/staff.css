@@ -3,7 +3,7 @@
 .staff h2{font-size:1.15rem;letter-spacing:-.03em}
 .staff p,.staff small,.staff details{color:var(--muted);line-height:1.55}
 .staff .notice{color:var(--critical)}
-.staff .success-text{margin:12px 0;color:var(--safe)}
+.staff .success-text{margin:12px 0;color:var(--ink);border-left:3px solid var(--safe);padding-left:10px}
 .staff-row,.staff-line{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .staff-line{justify-content:space-between;border-top:1px solid var(--edge);padding:16px 20px;font-size:.87rem}
 .staff-line h3{margin:4px 0}

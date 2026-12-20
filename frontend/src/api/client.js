@@ -10,9 +10,9 @@ function distance(a,b){
 async function database(){
  sample??=(window.needxSample ? Promise.resolve({ok:true,json:()=>window.needxSample}) : fetch('/sample.json')).then(async response=>{
   if(!response.ok) throw Error('Sample inventory unavailable.')
-  const {facilities,medicines,samples}=await response.json()
+  const {facilities,medicines,samples,values}=await response.json()
   const meds=new Map(medicines.map(m=>[m.id,m]))
-  const rows=samples.map(([id,mid,stock,...history],index)=>({
+  const rows=(samples||values.map((data,i)=>[facilities[Math.floor(i/medicines.length)].id,medicines[i%medicines.length].id,...data])).map(([id,mid,stock,...history],index)=>({
    index,id,mid,stock,...{name:meds.get(mid).name,unit:meds.get(mid).unit},
    demand:Math.max(1,history.reduce((v,n,i)=>v+n*[1,1,2,2,4,4,6][i],0)/20)
   }))
