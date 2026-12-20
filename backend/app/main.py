@@ -1,4 +1,6 @@
 from pathlib import Path
+from typing import Literal
+from app.briefs import export
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
@@ -70,7 +72,7 @@ def ready():
 def reader(request: Request, credentials=Depends(HTTPBearer(auto_error=False))):
     if production():
         throttle("read", request.client.host, 1200)
-    with engine.connect() as db:
+    with engine.begin() as db:
         if not credentials or not db.scalar(text("""
             SELECT 1 FROM readers WHERE token_hash=:digest AND expires_at > now()
         """), {"digest": digest(credentials.credentials)}):
@@ -97,6 +99,11 @@ def reader_forecast(facility_id: int, horizon=Depends(window), db=Depends(reader
     if not result["items"] and not result["skipped"]:
         raise HTTPException(404, "Unknown facility")
     return result
+
+
+@api.get("/brief/{kind}")
+def daily_report(kind: Literal["pdf","csv"], db=Depends(reader)):
+    return export(db,kind)
 
 
 @api.get("/intelligence")

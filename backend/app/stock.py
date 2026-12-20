@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+from app.briefs import export
 from app.intelligence import assess, question, history
 from app.emergency import scenario, simulate
 from app.inventory import map_snapshot
@@ -34,6 +35,11 @@ class Adjustment(Quantity):
 @router.get("/forecast")
 def staff_forecast(horizon=Depends(window), user=Depends(current), db=Depends(transaction)):
     return forecast(db, user["facility_id"], horizon)
+
+
+@router.get("/brief/{kind}")
+def daily_report(kind: Literal["pdf","csv"], user=Depends(current), db=Depends(transaction)):
+    return export(db,kind)
 
 
 @router.get("/intelligence")

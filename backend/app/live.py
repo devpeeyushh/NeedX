@@ -10,6 +10,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy import text
 
 from app.db import engine
+from app.briefs import schedule
 from app.access import production, mail_enabled, throttle
 from app.readers import digest
 
@@ -65,11 +66,14 @@ async def lifespan(app):
     stop = Event()
     worker = Thread(target=listen, args=(asyncio.get_running_loop(), feed.distribute, stop), daemon=True)
     worker.start()
+    reports = Thread(target=schedule, args=(stop,), daemon=True)
+    reports.start()
     try:
         yield
     finally:
         stop.set()
         await asyncio.to_thread(worker.join, 6)
+        await asyncio.to_thread(reports.join, 6)
 
 
 def identity(scope, fingerprint):
