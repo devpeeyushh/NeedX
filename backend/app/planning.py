@@ -60,8 +60,12 @@ def plan(db, recipient, medicine, units, strategy):
                coalesce(sum(units) FILTER (WHERE status IN ('approved','dispatched')),0)
         FROM transfers WHERE recipient=:id AND medicine_id=:medicine
     """), dict(id=recipient, medicine=medicine)).one()
-    needed = max(0, units - pending - incoming)
+    purchases = db.scalar(text("""
+        SELECT coalesce(sum(units),0) FROM purchases
+        WHERE facility_id=:id AND medicine_id=:medicine AND status IN ('requested','ordered')
+    """), dict(id=recipient, medicine=medicine))
+    needed = max(0, units - pending - incoming - purchases)
     options = [(r, distance(target._mapping, r._mapping), capacity)
                for r in rows if r.id != recipient and (capacity := surplus(r))]
     legs, remaining = allocate(options, needed, strategy)
-    return dict(pending=pending, incoming=incoming, needed=needed, remaining=remaining, legs=legs)
+    return dict(purchases=purchases, pending=pending, incoming=incoming, needed=needed, remaining=remaining, legs=legs)

@@ -85,6 +85,8 @@ def identity(scope, fingerprint):
 
 
 def scoped(change, facility):
+    if change["kind"] == "purchasing" and facility not in change["hospitals"]:
+        return None
     if facility == -1 or facility in change.get("hospitals", ()):
         return change
     if change["kind"] in ("offline", "sync", "ping", "directory"):
