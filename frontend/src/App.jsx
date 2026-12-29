@@ -4,7 +4,7 @@ import ParticleFlow from './components/ParticleFlow'
 import ThemeToggle from './components/ThemeToggle'
 import FlowCopy from './components/FlowCopy'
 import {Pause,Play} from 'lucide-react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useState } from 'react'
 import { ArrowDown, ArrowLeftRight, ArrowRight, ArrowUpRight, ChevronRight, Compass, Globe, Layers3, ChevronLeft, Radar } from 'lucide-react'
 import BrandMark from './components/BrandMark'
 
@@ -22,9 +22,50 @@ function Brand() {
   return <a href="/home" aria-label="NeedX home" className="brand"><span className="brand-icon"><BrandMark /></span><span>Need<span className="brand-x">X</span></span></a>
 }
 
+const destinations = [
+  ['/?replay=1', 'Introduction'],
+  ['/home', '3D homepage'],
+  ['/dashboard', 'Command Center'],
+  ['/dashboard?shared=1', 'Shared Command Center'],
+  ['/staff', 'Staff administration'],
+  ['/staff?view=network', 'Live 3D network'],
+  ['/simulator', 'Simulator'],
+  ['/how-it-works', 'Methodology'],
+]
+
+function PageMenu({path}) {
+  const id = useId()
+  const params = new URLSearchParams(location.search)
+  let current = path
+  if (path === '/') current = '/?replay=1'
+  if (path === '/dashboard' && params.get('shared') === '1') current += '?shared=1'
+  if (path === '/staff' && params.get('view') === 'network') current += '?view=network'
+  return <div className="page-menu">
+    <button type="button" popoverTarget={id} aria-label="All pages" title="All pages"
+      onClick={event=>{
+        const button=event.currentTarget
+        const rect=button.getBoundingClientRect()
+        button.parentElement.style.setProperty('--menu-left', Math.max(12,rect.left)+'px')
+        button.parentElement.style.setProperty('--menu-top', rect.bottom+6+'px')
+      }}>
+      <svg width="20" height="20" aria-hidden="true" fill="currentColor">
+        {[4,10,16].map(y=><circle key={y} cx="10" cy={y} r="1.9"/>)}
+      </svg>
+    </button>
+    <div popover="auto" id={id} role="navigation" aria-label="All pages">
+      {destinations.map(([href,label])=>{
+        if(window.needxSample && (href.startsWith('/staff') || href.includes('shared='))) return null
+        return <a key={href} href={href} aria-current={current===href?'page':undefined}>
+          {label}<ChevronRight size={16} aria-hidden="true"/>
+        </a>
+      })}
+    </div>
+  </div>
+}
+
 function Header({ path }) {
   return <header className="site-header"><div className="wrap nav">
-    <Brand />
+    <div className="brand-row"><PageMenu path={path}/><Brand /></div>
     <nav aria-label="Main navigation">
       {links.map(([href, label]) => <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}
     </nav>
@@ -124,7 +165,7 @@ function Intro({leaving,enter}){
  },[])
  return <main className={'intro'+(paused?' still':'')+(leaving?' leaving':'')}>
   <ParticleFlow paused={paused}/>
-  <header><BrandMark/><span>Coastal Karnataka / India</span><Ambience leaving={leaving}/><button className="skip-intro" onClick={()=>enter(true)}>Skip introduction <ArrowRight size={16}/></button></header>
+  <header><PageMenu path="/"/><BrandMark/><span>Coastal Karnataka / India</span><Ambience leaving={leaving}/><button className="skip-intro" onClick={()=>enter(true)}>Skip introduction <ArrowRight size={16}/></button></header>
   <div className="opening">
    <FlowCopy paused={paused||leaving}>
    <button onClick={()=>enter(paused)} className="entry" disabled={leaving}>Enter NeedX <ArrowRight/></button></FlowCopy>

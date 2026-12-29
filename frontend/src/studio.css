@@ -165,3 +165,25 @@
 .intro footer{flex-wrap:nowrap;padding-block:10px}
 .intro .flow-toggle{gap:7px;min-height:44px;white-space:nowrap;color:var(--ice)}
 @media(max-height:550px) and (max-width:760px){.intro .opening{padding-top:10svh}}
+.brand-row{display:flex;align-items:center;gap:10px}
+.page-menu button{
+ display:grid;place-items:center;justify-content:center;width:44px;height:44px;
+ border:1px solid #344851;border-radius:10px;background:#101c23;color:#82e5ef;cursor:pointer
+}
+.page-menu button:hover,.page-menu:has(:popover-open) button{background:#193039;border-color:#7cdcea}
+.page-menu [popover]{
+ position:fixed;inset:var(--menu-top,68px) auto auto var(--menu-left,12px);
+ margin:0;padding:7px;width:min(268px,calc(100vw - 24px));max-height:calc(100dvh - 98px);
+ overflow:auto;background:#0c151c;color:#eef6fa;border:1px solid #344851;
+ border-radius:14px;box-shadow:0 16px 46px #0005;font:600 .9rem/1.4 var(--display)
+}
+.page-menu a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;min-height:44px;border-radius:7px;color:inherit}
+.page-menu a svg{opacity:.55}
+.page-menu a:hover,.page-menu a:focus-visible{background:#1a2c36}
+.page-menu a[aria-current]{background:#12353c;color:#89edfa}
+.page-menu :focus-visible{outline:2px solid #89edfa;outline-offset:-2px}
+@media(max-width:410px){
+ .brand-row{gap:5px}
+ .brand-row .brand-icon,.intro header>.page-menu+svg{display:none}
+ .nav-cta .button svg{display:none}
+}
