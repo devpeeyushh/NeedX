@@ -60,7 +60,8 @@ With Google Chrome installed, this rebuilds production and starts a temporary te
 
 ## Demo walkthrough
 
-- Open / for the English introduction. Enter or skip it once per session. Replay using /?replay=1. Move the pointer through the particle streams to deflect them. Use the footer control to pause or resume motion. Sound off toggles a quiet synthesized chord that fades out on entry. Skip introduction and reduced motion bypass the zoom.
+- Open `/` for the introduction, or replay it with `/?replay=1`. Move the pointer through the particles or pause motion in the footer. Enter NeedX and Skip introduction both open `/explore`. Skip introduction and reduced motion bypass the zoom.
+- Choose a section in Explore NeedX. Click the NeedX wordmark to return, or use the three-dot menu to switch pages. On the FastAPI site, Staff login opens `/staff`. Static previews cannot authenticate staff. The standalone HTML lists only the four offline sections.
 - Go straight to /home for the 3D network. Drag horizontally to orbit, use the zoom controls and select a building or choose a hospital by name. Explore network opens the most urgent facility. View inventory takes you to Command Center.
 - Use Critical tour and the arrows to inspect the lowest reserves. The sun and moon switch terrain lighting. Rings identify at-risk and critical facilities. Trucks trace suggested or simulated supply movements. The ambulance in Cascade illustrates redirected demand. These are schematic paths, with no vehicle tracking.
 - Scroll or use the numbered chapter buttons to follow the oxygen comparison with seed 42. The first view shows eligible donor routes for current sample balances. The later chapters show oxygen-only snapshots. Inspecting a hospital returns to current balances. Skip story leads to the scenario shortcuts.

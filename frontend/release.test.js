@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
 const base = 'http://127.0.0.1:' + process.env.PORT
-for (const route of ['/', '/home', '/dashboard', '/dashboard/', '/simulator', '/how-it-works', '/sample.json']) {
+for (const route of ['/', '/explore', '/home', '/dashboard', '/dashboard/', '/simulator', '/how-it-works', '/sample.json']) {
   assert.equal((await fetch(base + route)).status, 200, route)
 }
 assert.equal((await fetch(base + '/missing.js')).status, 404)
@@ -62,7 +62,7 @@ try {
   const comparisonMs = Date.now() - start
   await page.waitForTimeout(1000)
   assert.equal(await page.locator('input[type=range]').inputValue(), '0')
-  for (const route of ['/', '/home', '/dashboard', '/simulator', '/how-it-works']) {
+  for (const route of ['/', '/explore', '/home', '/dashboard', '/simulator', '/how-it-works']) {
     await page.goto(base + route)
     await page.waitForSelector('h1')
     await page.addStyleTag({ content: 'html { font-size: 200%; }' })

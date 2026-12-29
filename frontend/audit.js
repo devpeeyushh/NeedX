@@ -13,7 +13,7 @@ try{
 await page.goto(base,{timeout:10000})
 for(const width of [1440,768,390,320,1024,1920]){
  await page.setViewportSize({width,height:900})
- for(const path of ['/','/home','/dashboard','/simulator','/how-it-works']){
+ for(const path of ['/','/explore','/home','/dashboard','/simulator','/how-it-works']){
  await page.goto(base+path)
  await page.waitForSelector('h1')
  if(path==='/home')await page.waitForSelector('.terrain canvas, .map-frame')

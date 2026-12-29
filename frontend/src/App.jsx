@@ -1,5 +1,4 @@
 import {Effects} from './components/Presentation'
-import Ambience from './components/Ambience'
 import ParticleFlow from './components/ParticleFlow'
 import ThemeToggle from './components/ThemeToggle'
 import FlowCopy from './components/FlowCopy'
@@ -19,19 +18,44 @@ const CascadeSimulator = lazy(() => import('./components/CascadeSimulator'))
 const links = [['/home', 'Overview'], ['/dashboard', 'Command Center'], ['/simulator', 'Simulator'], ['/how-it-works', 'Methodology']]
 
 function Brand() {
-  return <a href="/home" aria-label="NeedX home" className="brand"><span className="brand-icon"><BrandMark /></span><span>Need<span className="brand-x">X</span></span></a>
+  return <a href="/explore" aria-label="Explore NeedX" className="brand"><span className="brand-icon"><BrandMark /></span><span>Need<span className="brand-x">X</span></span></a>
 }
+
+const sections = [
+  ['/home', '3D homepage', 'Tour the hospitals and follow a shortage across the network.'],
+  ['/dashboard', 'Command Center', 'Check stock levels and find hospitals that can share supplies.'],
+  ['/simulator', 'Simulator', 'Run a disruption and compare outcomes with and without transfers.'],
+  ['/how-it-works', 'Methodology', 'See how NeedX forecasts shortages and models transfers.'],
+  ['/dashboard?shared=1', 'Shared Command Center', 'Review the latest inventory shared by participating hospitals.'],
+  ['/staff?view=network', 'Live 3D network', 'Sign in to follow inventory changes on the hospital map.'],
+].filter(([href])=>!window.needxSample || !href.includes('?'))
 
 const destinations = [
   ['/?replay=1', 'Introduction'],
-  ['/home', '3D homepage'],
-  ['/dashboard', 'Command Center'],
-  ['/dashboard?shared=1', 'Shared Command Center'],
-  ['/staff', 'Staff administration'],
-  ['/staff?view=network', 'Live 3D network'],
-  ['/simulator', 'Simulator'],
-  ['/how-it-works', 'Methodology'],
+  ['/explore', 'Explore NeedX'],
+  ...sections,
+  ...window.needxSample ? [] : [['/staff', 'Staff administration']],
 ]
+
+function StaffLogin(){
+  return !window.needxSample && <a href="/staff" className="button staff-login">Staff login <ArrowUpRight size={16}/></a>
+}
+
+function Explore(){
+  return <section className="directory">
+    <div className="wrap">
+      <h1>Explore NeedX</h1>
+      {sections.map(([href,title,description],index)=>
+        <a key={href} href={href}>
+          <small aria-hidden="true">0{index+1}</small>
+          <strong>{title}</strong>
+          <span>{description}</span>
+          <ArrowUpRight aria-hidden="true"/>
+        </a>
+      )}
+    </div>
+  </section>
+}
 
 function PageMenu({path}) {
   const id = useId()
@@ -54,7 +78,6 @@ function PageMenu({path}) {
     </button>
     <div popover="auto" id={id} role="navigation" aria-label="All pages">
       {destinations.map(([href,label])=>{
-        if(window.needxSample && (href.startsWith('/staff') || href.includes('shared='))) return null
         return <a key={href} href={href} aria-current={current===href?'page':undefined}>
           {label}<ChevronRight size={16} aria-hidden="true"/>
         </a>
@@ -69,7 +92,7 @@ function Header({ path }) {
     <nav aria-label="Main navigation">
       {links.map(([href, label]) => <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}
     </nav>
-    <div className="nav-cta"><span className="net-state">Sample network</span><a className="button button-dark" href="/simulator">Launch simulator <ArrowRight size={15} /></a></div>
+    <div className="nav-cta"><span className="net-state">Sample network</span>{path!=='/staff' && <StaffLogin/>}</div>
   </div></header>
 }
 
@@ -106,11 +129,11 @@ function Methodology() {
 export default function App() {
   let path = (window.needxSample ? new URLSearchParams(location.search).get("page")||"/" : window.location.pathname).replace(/\/$/, '') || '/'
   if(path==='/'){
-    try { if(sessionStorage.getItem('needx:intro')&&!new URLSearchParams(location.search).has('replay')) path='/home' }catch{}
+    try { if(sessionStorage.getItem('needx:intro')&&!new URLSearchParams(location.search).has('replay')) path='/explore' }catch{}
   }
   const [phase,setPhase]=useState(path==='/'?'intro':'site')
-  if(phase!=='intro'&&path==='/')path='/home'
-  const page = path==='/staff' ? ['/staff','Hospital workspace'] : links.find(([href]) => href === path)
+  if(phase!=='intro'&&path==='/')path='/explore'
+  const page = path==='/explore' ? ['/explore','Explore'] : path==='/staff' ? ['/staff','Hospital workspace'] : links.find(([href]) => href === path)
   useEffect(() => { document.title = path === '/' || path === '/home' ? 'NeedX — Hospital Supply Intelligence' : `${page?.[1] ?? 'Page not found'} · NeedX` }, [path, page])
 
   function enter(skip){
@@ -121,7 +144,7 @@ export default function App() {
   }
   function complete(){
     try{sessionStorage.setItem('needx:intro','1')}catch{}
-    const url=window.needxSample?'?page=/home':'/home'
+    const url=window.needxSample?'?page=/explore':'/explore'
     try{history.replaceState(null,'',url)}catch{location.replace(url);return}
     window.scrollTo(0,0)
     setPhase('site')
@@ -139,7 +162,8 @@ export default function App() {
     <Header path={path} />
     <main id="main" tabIndex={-1}>
       <Suspense fallback={<p className="wrap route-loading" role="status">Loading page…</p>}>
-      {path === '/staff' && <Staff />}
+      {path === '/explore' && <Explore />}
+      {path === '/staff' && (document.querySelector('meta[name=needx-staff]') ? <Staff /> : <section className="wrap editorial"><h1>Staff access</h1><p>Open the hospital server to sign in. This preview only includes sample data.</p></section>)}
       {path === '/home' && <Home />}
       {path === '/dashboard' && <Dashboard />}
       {path === '/simulator' && <CascadeSimulator />}
@@ -165,7 +189,7 @@ function Intro({leaving,enter}){
  },[])
  return <main className={'intro'+(paused?' still':'')+(leaving?' leaving':'')}>
   <ParticleFlow paused={paused}/>
-  <header><PageMenu path="/"/><BrandMark/><span>Coastal Karnataka / India</span><Ambience leaving={leaving}/><button className="skip-intro" onClick={()=>enter(true)}>Skip introduction <ArrowRight size={16}/></button></header>
+  <header><PageMenu path="/"/><BrandMark/><span>Coastal Karnataka / India</span><button className="skip-intro" onClick={()=>enter(true)}>Skip introduction <ArrowRight size={16}/></button><StaffLogin/></header>
   <div className="opening">
    <FlowCopy paused={paused||leaving}>
    <button onClick={()=>enter(paused)} className="entry" disabled={leaving}>Enter NeedX <ArrowRight/></button></FlowCopy>

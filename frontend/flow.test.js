@@ -31,6 +31,7 @@ try{
   console.log(width,'animation and pause OK')
  }
  await p.click('.entry')
+await p.click('.directory a[href="/home"]')
  await p.waitForSelector('.story')
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

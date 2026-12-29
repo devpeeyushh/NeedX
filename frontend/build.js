@@ -47,7 +47,7 @@ if(!process.argv.includes('--preview')){
  writeFileSync(out+'/index.html',html)
  writeFileSync(out+'/404.html',html)
  writeFileSync(out+'/_headers','/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Cache-Control: public, max-age=0, must-revalidate\n')
- for(const route of ['home','dashboard','simulator','how-it-works']){
+ for(const route of ['explore','staff','home','dashboard','simulator','how-it-works']){
   mkdirSync(out+'/'+route,{recursive:true})
   writeFileSync(out+'/'+route+'/index.html',html)
  }
@@ -76,7 +76,7 @@ if(dev||process.argv.includes('--preview')){
  let port=firstPort
  const server=createServer((req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname
-  const known=['/','/home','/dashboard','/simulator','/how-it-works'].includes(path.replace(/\/$/,'')||'/')
+  const known=['/','/explore','/staff','/home','/dashboard','/simulator','/how-it-works'].includes(path.replace(/\/$/,'')||'/')
   const asset=/^\/[\w-]+\.(js|css|json)$/.test(path)
   const file=asset?path:known?path.replace(/\/$/,'')+'/index.html':'/404.html'
   if(!existsSync(out+file)){res.writeHead(404);return res.end('Not found')}
