@@ -20,7 +20,7 @@
 .staff .segmented{flex-wrap:wrap}
 .staff .segmented button{min-height:40px;padding-inline:15px}
 .staff-controls{justify-content:space-between;margin:18px 0}
-.staff-grid,.staff-stats,.access-layout{display:grid;gap:18px;align-items:start}
+.staff-grid,.staff-stats{display:grid;gap:18px;align-items:start}
 .staff-grid{grid-template-columns:minmax(275px,30%) minmax(0,1fr)}
 .staff-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 .staff-stats .dashboard-stat{height:100%}
@@ -29,14 +29,9 @@
 .staff th,.staff td{white-space:nowrap}
 .staff thead{position:sticky;top:0}
 .staff .search{max-width:300px}
-.access-layout{grid-template-columns:1fr 1fr;align-items:stretch;gap:0;background:var(--night);border-radius:6px;overflow:hidden;border:1px solid var(--edge)}
-.access-intro{display:grid;gap:15px;align-content:center;padding:clamp(25px,5vw,72px);color:var(--ice);background:radial-gradient(ellipse at 0% 100%,#103a41,transparent 75%),var(--night)}
-.access-intro h2{font-weight:600;font-size:clamp(2rem,3vw,3rem);color:var(--paper);line-height:1.1}
-.access-intro p{color:var(--silver);max-width:38ch}
-.access-intro p:last-child{font: .76rem/1.5 var(--mono);color:var(--ice)}
-.access-layout .staff-form{max-width:none;border:0;border-radius:0;padding:clamp(20px,4vw,52px)}
+
 @media(max-width:800px){
- .staff-grid,.access-layout{grid-template-columns:minmax(0,1fr)}
+ .staff-grid{grid-template-columns:minmax(0,1fr)}
  .staff-form{max-width:none}
  .staff-stats{gap:7px}
  .staff .dashboard-stat{flex-wrap:wrap;padding:10px;align-content:start}
@@ -45,8 +40,63 @@
  .staff .segmented button{padding:6px 8px;min-height:44px}
 }
 @media(max-width:480px){
- .access-intro svg,.access-intro p:first-of-type{display:none}
+
  .staff-stats{grid-template-columns:1fr}
  .staff-stats .dashboard-stat>div{display:flex;align-items:center;justify-content:space-between;flex:1}
  .staff-form{padding:14px}
 }
+
+/* Signed-out hospital access */
+.application:has(.access)>:is(header,footer){display:none}
+.access{
+ --edge:#77888e;--wash:white;--accent:#06665f;
+ position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;
+ min-height:100svh;gap:36px;padding:24px 5%;background:#f4f8fa;color:var(--ink)
+}
+.workspace-dark .access{
+ --wash:#0d161f;--edge:#536677;--accent:#78eaff;
+ background:radial-gradient(ellipse at 74% 50%,#10253d,transparent 48%),#03070c
+}
+.access .particle-flow{position:fixed;height:100svh;mask-image:linear-gradient(90deg,transparent 43%,black 63%)}
+.access-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-weight:650;font-size:.9rem}
+.access-bar>:first-child{margin-right:auto}
+.access-bar:last-child{color:var(--muted);font:13px/1.5 var(--mono)}
+.access-bar button,.access-bar a{min-height:44px;display:flex;align-items:center}
+.access button:where(:not(.button)){border:none;padding:0;background:transparent}
+.access-bar button:not(.button){color:inherit;font:inherit}
+.access-bar .brand-icon{background:none}
+.access-bar :is(.brand-icon,.brand-x,button:hover,a:hover),.access-link{color:var(--accent)}
+.access .staff-form{width:min(380px,42vw);margin-left:6%;padding:0;gap:8px}
+.access h1{font-size:clamp(2rem,4vw,3rem);line-height:1.12;letter-spacing:-.055em;color:inherit;outline:none}
+.access p,.access-switch{color:var(--muted);font-size:.94rem;line-height:1.5}
+.access fieldset{display:grid;gap:17px;border:none;padding:0;margin:19px 0 0;min-width:0;animation:enter .28s both}
+.access .staff-form input:not([type=checkbox]){min-height:50px;border-radius:7px;padding-inline:15px;font-size:1rem}
+.access input::placeholder{color:var(--muted)}
+.access input:user-invalid{border-color:var(--critical)}
+.secret{position:relative}
+.secret button{position:absolute;bottom:0;right:0;height:50px;width:50px;color:var(--muted)}
+.access .secret input[name=password]{padding-right:50px}
+.access-link{font-size:.9rem;font-weight:750;min-height:44px;justify-self:end;margin-block:-10px}
+.access-link:hover{text-decoration:underline}
+.access .access-submit{font-size:1rem;background:var(--accent);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 17px;min-height:51px;border-radius:7px;font-weight:800;margin-top:6px}
+.workspace-dark .access .access-submit{color:#031019}
+.access-submit:hover{filter:brightness(1.08)}
+.access-switch{text-align:center;font-size:.88rem}
+.access [role=alert]{color:var(--critical)}
+.access [role],.access input:user-invalid{animation:enter .24s}
+.access :focus-visible:not(h1){outline:2px solid var(--accent);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ .access-submit:disabled svg{animation:waiting 1s ease-in-out infinite alternate}
+ @keyframes waiting{to{transform:translateX(-12px)}}
+}
+@media(max-width:760px){
+ .access{padding:12px 6%;gap:30px}
+ .access .staff-form{width:min(100%,390px);margin:0 auto}
+ .access .particle-flow{height:330px;mask-image:linear-gradient(#0009,transparent 62%)}
+ .access-bar{gap:6px;font-size:.82rem}
+ .access-bar .button{padding:6px;font-size:.75rem}
+ .access-bar:last-child{font-size:.72rem}
+ .access-bar span:first-child{max-width:55%}
+}
+@media(max-width:410px){.access-bar .brand-icon,.access-bar .button svg{display:none}}
+.access summary{cursor:pointer;color:var(--muted);font-size:.88rem}.access details button{margin:12px 0}

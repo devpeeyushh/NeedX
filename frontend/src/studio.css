@@ -107,7 +107,7 @@
 
 .intro footer{gap:6px;font-size:.7rem}
 }
-@media(prefers-reduced-motion:reduce){.intro *,.stage *{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.intro *,.stage *,.access *{animation:none!important;transition:none!important}}
 
 .button-primary:hover,.button-dark:hover{background:#084d49}
 .nav-cta .button:hover{background:#223639}

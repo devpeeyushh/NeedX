@@ -6,7 +6,8 @@ const Planner=lazy(()=>import("./Planner"))
 const Forecast=lazy(()=>import('./Forecast'))
 const LiveNetwork=lazy(()=>import('./LiveNetwork'))
 import {useEffect, useState, useRef, useMemo} from 'react'
-import {Building2, Package, ArrowLeftRight, ClipboardList, RefreshCw, LogOut} from 'lucide-react'
+import {Eye, EyeOff, ArrowRight, Package, ArrowLeftRight, ClipboardList, RefreshCw, LogOut} from 'lucide-react'
+import ParticleFlow,{useMotionPause} from './ParticleFlow'
 import ThemeToggle from './ThemeToggle'
 
 const roles = {admin:'Hospital administrator', manager:'Inventory manager', viewer:'Viewer'}
@@ -30,7 +31,19 @@ async function api(path, body, user) {
   return data
 }
 
-function Access({run}) {
+function Access({run,busy,error,clear,Brand}) {
+  const [paused,pause]=useMotionPause()
+  const [visible,show]=useState(false)
+  const [email,setEmail]=useState('')
+  const heading=useRef(null)
+  function change(next){
+    show(false)
+    setNew(false)
+    clear('')
+    tell('')
+    switchMode(next)
+    heading.current.focus()
+  }
   const [mode,switchMode]=useState(0)
   const [settings,configure]=useState({})
   const [notice,tell]=useState('')
@@ -58,7 +71,7 @@ function Access({run}) {
     run(async()=>{
       if(reset){
         await api('reset-password',body)
-        switchMode(0)
+        change(0)
         tell('Password updated. Sign in again on each device.')
         return
       }
@@ -66,37 +79,57 @@ function Access({run}) {
       location.reload()
     })
   }
-  return <div className="access-layout">
-    <div className="access-intro">
-      <Building2 size={32}/>
-      <h2>Hospital workspace</h2>
-      <p>Manage stock, coordinate transfers and review your hospital’s activity.</p>
-      <p>Training environment · Synthetic inventory</p>
+  const verification=settings.email&&<>
+    <button className={secondary} type="button" onClick={sendCode}>{reset?'Send recovery code':'Send verification code'}</button>
+    <label>Email code<input name="verification" required={reset||(register&&settings.required)} autoComplete="one-time-code" maxLength={64}/></label>
+  </>
+  return <div className="access">
+    <ParticleFlow paused={paused}/>
+    <div className="access-bar">
+      <Brand/>
+      <a href="/explore">← Explore</a>
+      <ThemeToggle defaultDark/>
     </div>
-    <form className="surface staff-form" onSubmit={submit} key={mode}>
-      <div className="segmented">{['Sign in','Register',...(settings.email?['Reset']:[])].map((label,i)=>
-        <button key={label} type="button" aria-pressed={mode===i} onClick={()=>{switchMode(i);tell('')}}>{label}</button>)}</div>
-      <label>Email<input required type="email" name="email" autoComplete="username"/></label>
-      {settings.email&&<>
-        <button className={secondary} type="button" onClick={sendCode}>{reset?'Send recovery code':'Send verification code'}</button>
-        <label>Email code{!reset&&!register?' · For unverified accounts':''}<input name="verification" required={reset||(register&&settings.required)} autoComplete="one-time-code" maxLength={64}/></label>
-      </>}
-      {notice&&<p role="status">{notice}</p>}
-      <label>{reset?'New password':'Password'}<input required name="password" type="password" autoComplete={register||reset?'new-password':'current-password'} minLength={12} maxLength={128} placeholder="At least 12 characters"/></label>
-      {register&&<>
-        <label>Invitation code<input required name="code" type="password" autoComplete="off" minLength={12}/></label>
-        <label className="staff-check"><input type="checkbox" checked={newHospital} onChange={e=>setNew(e.target.checked)}/>New hospital</label>
-        {newHospital&&<>
-          <label>Hospital name<input name="name" required minLength={2} maxLength={100}/></label>
-          <label>Facility type<input name="type" required placeholder="Clinic" minLength={2} maxLength={60}/></label>
-          <div className="staff-row">
-            <label>Latitude<input name="lat" type="number" step="any" required min={-90} max={90}/></label>
-            <label>Longitude<input name="lon" type="number" step="any" required min={-180} max={180}/></label>
-          </div>
+    <form className="staff-form" onSubmit={submit}>
+      <h1 ref={heading} tabIndex={-1}>{register?'Create account':reset?'Reset password':'Staff sign in'}</h1>
+      <p>{register?'Use the invitation from your hospital.':reset?'Request a recovery code for your hospital email.':'Use your hospital email to continue.'}</p>
+      <fieldset key={mode} disabled={busy} aria-busy={busy}>
+        <label>Email<input required type="email" name="email" placeholder="name@hospital.org" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username"/></label>
+        {mode!==0&&verification}
+        {notice&&<p role="status">{notice}</p>}
+        <div className="secret">
+          <label>{reset?'New password':'Password'}<input required name="password" type={visible?'text':'password'} autoComplete={register||reset?'new-password':'current-password'} minLength={12} maxLength={128} placeholder={register||reset?'At least 12 characters':'Enter your password'}/></label>
+          <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>show(!visible)}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button>
+        </div>
+        {!mode&&settings.email&&<>
+          <button type="button" className="access-link" onClick={()=>change(2)}>Forgot password?</button>
+          <details><summary>Verify your email</summary>{verification}</details>
         </>}
-      </>}
-      <button className={primary}>{reset?'Update password':register?'Create account':'Open workspace'}</button>
+        {register&&<>
+          <label>Invitation code<input required name="code" type="password" autoComplete="off" minLength={12}/></label>
+          <label className="staff-check"><input type="checkbox" checked={newHospital} onChange={e=>setNew(e.target.checked)}/>New hospital</label>
+          {newHospital&&<>
+            <label>Hospital name<input name="name" required minLength={2} maxLength={100}/></label>
+            <label>Facility type<input name="type" required placeholder="Clinic" minLength={2} maxLength={60}/></label>
+            <div className="staff-row">
+              <label>Latitude<input name="lat" type="number" step="any" required min={-90} max={90}/></label>
+              <label>Longitude<input name="lon" type="number" step="any" required min={-180} max={180}/></label>
+            </div>
+          </>}
+        </>}
+        {error&&<p role="alert">{error}</p>}
+        <button className="access-submit" type="submit">
+          {busy?'Please wait…':reset?'Update password':register?'Create account':'Sign in'}<ArrowRight aria-hidden="true" size={20}/>
+        </button>
+        <div className="access-switch">{!mode&&'Have an invitation? '}
+          <button className="access-link" type="button" onClick={()=>change(mode?0:1)}>{mode?'Back to sign in':'Register'}</button>
+        </div>
+      </fieldset>
     </form>
+    <div className="access-bar">
+      <span>Training environment · Synthetic inventory</span>
+      <button type="button" onClick={()=>pause(!paused)}>{paused?'Play motion':'Pause motion'}</button>
+    </div>
   </div>
 }
 
@@ -321,7 +354,7 @@ function Workspace({user,run,expire}){
   </>
 }
 
-export default function Staff(){
+export default function Staff({Brand}){
   const [user,setUser]=useState(null)
   const [busy,setBusy]=useState(true)
   const [error,setError]=useState('')
@@ -339,17 +372,18 @@ export default function Staff(){
       try{setUser(await api('me'))}catch(e){if(e.status!==401)throw e}
     })
   },[])
+  if(!user)return <Access {...{run,busy,error,Brand}} clear={setError}/>
   return <section className="wrap workspace staff">
     <div className="page-heading">
-      <div><h1>{user?user.hospital:'Staff access'}</h1>
-        <p>{user?roles[user.role]+' · '+user.email+' · Synthetic data':'Use your hospital account or register with an invitation.'}</p></div>
-      <div className="workspace-actions"><ThemeToggle/>{user&&<button className={secondary} onClick={()=>{
+      <div><h1>{user.hospital}</h1>
+        <p>{roles[user.role]} · {user.email} · Synthetic data</p></div>
+      <div className="workspace-actions"><ThemeToggle/><button className={secondary} onClick={()=>{
           if(confirm('End all sessions, including this one?'))run(async()=>{await api('revoke',{},user);setUser(null)})
-        }}>Sign out everywhere</button>}{user&&<button className={secondary} onClick={()=>run(async()=>{await api('logout',{});setUser(null)})}><LogOut size={16}/>Sign out</button>}</div>
+        }}>Sign out everywhere</button><button className={secondary} onClick={()=>run(async()=>{await api('logout',{});setUser(null)})}><LogOut size={16}/>Sign out</button></div>
     </div>
     {error&&<p className="notice" role="alert">{error}</p>}
     <fieldset disabled={busy} aria-busy={busy}>
-      {user?<Workspace key={user.id} user={user} run={run} expire={()=>{setUser(null);setError("Session ended. Sign in again.")}}/>:<Access run={run}/>}
+      <Workspace key={user.id} user={user} run={run} expire={()=>{setUser(null);setError("Session ended. Sign in again.")}}/>
     </fieldset>
   </section>
 }

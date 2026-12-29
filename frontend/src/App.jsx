@@ -1,5 +1,5 @@
 import {Effects} from './components/Presentation'
-import ParticleFlow from './components/ParticleFlow'
+import ParticleFlow,{useMotionPause} from './components/ParticleFlow'
 import ThemeToggle from './components/ThemeToggle'
 import FlowCopy from './components/FlowCopy'
 import {Pause,Play} from 'lucide-react'
@@ -163,7 +163,7 @@ export default function App() {
     <main id="main" tabIndex={-1}>
       <Suspense fallback={<p className="wrap route-loading" role="status">Loading page…</p>}>
       {path === '/explore' && <Explore />}
-      {path === '/staff' && (document.querySelector('meta[name=needx-staff]') ? <Staff /> : <section className="wrap editorial"><h1>Staff access</h1><p>Open the hospital server to sign in. This preview only includes sample data.</p></section>)}
+      {path === '/staff' && (document.querySelector('meta[name=needx-staff]') ? <Staff Brand={Brand} /> : <section className="wrap editorial"><h1>Staff access</h1><p>Open the hospital server to sign in. This preview only includes sample data.</p></section>)}
       {path === '/home' && <Home />}
       {path === '/dashboard' && <Dashboard />}
       {path === '/simulator' && <CascadeSimulator />}
@@ -180,13 +180,7 @@ export default function App() {
 
 
 function Intro({leaving,enter}){
- const [paused,pause]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
- useEffect(()=>{
-  const media=matchMedia('(prefers-reduced-motion: reduce)')
-  const change=()=>pause(media.matches)
-  media.addEventListener('change',change)
-  return ()=>media.removeEventListener('change',change)
- },[])
+ const [paused,pause]=useMotionPause()
  return <main className={'intro'+(paused?' still':'')+(leaving?' leaving':'')}>
   <ParticleFlow paused={paused}/>
   <header><PageMenu path="/"/><BrandMark/><span>Coastal Karnataka / India</span><button className="skip-intro" onClick={()=>enter(true)}>Skip introduction <ArrowRight size={16}/></button><StaffLogin/></header>

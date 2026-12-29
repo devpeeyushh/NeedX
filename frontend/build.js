@@ -53,10 +53,10 @@ if(!process.argv.includes('--preview')){
  }
  if(dev) await (await context(config)).watch()
  else {
-  const result=await build(config)
+  const result=await build({...config,legalComments:"linked"})
   const outputs=new Set(Object.keys(result.metafile.outputs).map(path=>path.replaceAll('\\','/').split('/').pop()))
   // Remove only obsolete generated bundles from this build's output directory.
-  for(const file of readdirSync(out))if(/\.(js|css)$/.test(file)&&!outputs.has(file))unlinkSync(out+'/'+file)
+  for(const file of readdirSync(out))if(/\.(js|css)(\.LEGAL\.txt)?$/.test(file)&&!outputs.has(file))unlinkSync(out+'/'+file)
   const inline=await build({...config,write:false,splitting:false,format:'iife'})
   const get=ext=>inline.outputFiles.find(f=>f.path.endsWith(ext)).text
   const boot=`window.needxSample=${readFileSync(out+'/sample.json','utf8')};

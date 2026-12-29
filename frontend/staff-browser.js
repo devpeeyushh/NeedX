@@ -9,7 +9,7 @@ const browser=await chromium.launch(process.env.CI?{}:{channel:'chrome'})
 const base='http://127.0.0.1:'+(process.env.STAFF_PORT||8017)
 const button=(page,name)=>page.getByRole('button',{name,exact:true})
 const errors=[]
-async function register(id,width){
+async function register(id,width,credentials={}){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'})
   const p=await context.newPage()
   p.on('pageerror',e=>errors.push(e.message))
@@ -18,8 +18,8 @@ async function register(id,width){
   const code=execFileSync(process.env.PYTHON||'python',['-m','app.staff',String(id)],{cwd:'../backend',encoding:'utf8'}).trim()
   await p.goto(base+'/staff')
   await button(p,'Register').click()
-  await p.getByLabel('Email',{exact:true}).fill(randomUUID()+'@example.org')
-  await p.getByLabel('Password',{exact:true}).fill(randomUUID())
+  await p.getByLabel('Email',{exact:true}).fill(credentials.email??randomUUID()+'@example.org')
+  await p.getByLabel('Password',{exact:true}).fill(credentials.password??randomUUID())
   await p.getByLabel('Invitation code').fill(code)
   await button(p,'Create account').click()
   await p.waitForSelector('.staff-grid table')

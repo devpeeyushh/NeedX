@@ -2,9 +2,9 @@ import {useLayoutEffect, useState} from 'react'
 import {Sun, Moon} from 'lucide-react'
 
 const key = 'needx:workspace-theme'
-export default function ThemeToggle(){
+export default function ThemeToggle({defaultDark=false}){
  const [dark,setDark]=useState(()=>{
-  try{return localStorage.getItem(key)==='dark'}catch{return false}
+  try{const saved=localStorage.getItem(key);return saved?saved==='dark':defaultDark}catch{return defaultDark}
  })
  useLayoutEffect(()=>{
   const root=document.documentElement

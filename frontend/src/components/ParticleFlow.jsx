@@ -1,4 +1,15 @@
-import {useEffect,useRef} from 'react'
+import {useEffect,useRef,useState} from 'react'
+
+export function useMotionPause(){
+ const [paused,pause]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
+ useEffect(()=>{
+  const media=matchMedia('(prefers-reduced-motion: reduce)')
+  const change=()=>pause(media.matches)
+  media.addEventListener('change',change)
+  return ()=>media.removeEventListener('change',change)
+ },[])
+ return [paused,pause]
+}
 
 function flare(){
  const sprite=document.createElement('canvas')
