@@ -5,6 +5,7 @@ import FlowCopy from './components/FlowCopy'
 import {Pause,Play} from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useState } from 'react'
 import { ArrowDown, ArrowLeftRight, ArrowRight, ArrowUpRight, ChevronRight, Compass, Globe, Layers3, ChevronLeft, Radar } from 'lucide-react'
+import Explore from './components/Explore'
 import BrandMark from './components/BrandMark'
 
 
@@ -39,22 +40,6 @@ const destinations = [
 
 function StaffLogin(){
   return !window.needxSample && <a href="/staff" className="button staff-login">Staff login <ArrowUpRight size={16}/></a>
-}
-
-function Explore(){
-  return <section className="directory">
-    <div className="wrap">
-      <h1>Explore NeedX</h1>
-      {sections.map(([href,title,description],index)=>
-        <a key={href} href={href}>
-          <small aria-hidden="true">0{index+1}</small>
-          <strong>{title}</strong>
-          <span>{description}</span>
-          <ArrowUpRight aria-hidden="true"/>
-        </a>
-      )}
-    </div>
-  </section>
 }
 
 function PageMenu({path}) {
@@ -162,7 +147,7 @@ export default function App() {
     <Header path={path} />
     <main id="main" tabIndex={-1}>
       <Suspense fallback={<p className="wrap route-loading" role="status">Loading page…</p>}>
-      {path === '/explore' && <Explore />}
+      {path === '/explore' && <Explore sections={sections} />}
       {path === '/staff' && (document.querySelector('meta[name=needx-staff]') ? <Staff Brand={Brand} /> : <section className="wrap editorial"><h1>Staff access</h1><p>Open the hospital server to sign in. This preview only includes sample data.</p></section>)}
       {path === '/home' && <Home />}
       {path === '/dashboard' && <Dashboard />}
@@ -171,7 +156,7 @@ export default function App() {
       {!page && <section className="wrap editorial"><h1>Page not found</h1><a className="button button-primary" href="/home">Back to NeedX</a></section>}
       </Suspense>
     </main>
-    <Footer />
+    {path!=='/explore' && <Footer />}
     </div>}
   </>
 }

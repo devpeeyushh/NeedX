@@ -1,0 +1,281 @@
+.explore-card {
+  position: relative;
+  grid-area: 1/1;
+  width: var(--w);
+  min-height: clamp(414px, 51vh, 540px);
+  border-radius: 24px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  background:
+    radial-gradient(ellipse at 48% 28%, rgb(var(--tint) / 0.16), transparent 60%),
+    linear-gradient(157deg, #102334, #08131f 70%);
+  border: 1px solid rgb(var(--tint) / 0.46);
+  box-shadow:
+    0 20px 55px #0007,
+    inset 0 0 25px rgb(var(--tint) / 0.04);
+  transition:
+    transform 0.7s cubic-bezier(0.2, 0.76, 0.21, 1),
+    opacity 0.55s,
+    filter 0.5s;
+  /* Tilt the orbit so cards rise toward the viewer. Counter-rotate the
+     faces to keep labels upright as they move around the back. */
+  transform: translate3d(0, calc(0.5 * var(--radius)), calc(-0.8660254 * var(--radius))) rotateX(30deg)
+    rotateY(var(--angle)) translateZ(var(--radius)) rotateY(calc(-1 * var(--angle))) rotateX(-30deg)
+    rotateZ(var(--lean)) rotateY(calc(-1 * var(--lean))) translateY(var(--lift, 0px))
+    scale(var(--scale, 1));
+  backface-visibility: hidden;
+}
+.explore-card[data-pos='0'] {
+  z-index: 5;
+  box-shadow:
+    0 26px 85px #000b,
+    0 0 36px rgb(var(--tint) / 0.08);
+}
+.explore-card[data-pos='-1'],
+.explore-card[data-pos='1'] {
+  z-index: 4;
+  filter: brightness(0.79);
+  --scale: 0.88;
+}
+.explore-card[data-pos='-2'],
+.explore-card[data-pos='2'] {
+  z-index: 2;
+  opacity: 0;
+  --scale: 0.36;
+  pointer-events: none;
+}
+.explore-card[data-pos='-3'] {
+  opacity: 0;
+  --scale: 0.15;
+  pointer-events: none;
+}
+.explore-card[data-pos='0']:hover {
+  --lift: -5px;
+}
+.explore-card:not([data-pos='0']):hover {
+  filter: brightness(1);
+  --lift: -12px;
+  border-color: rgb(var(--tint));
+}
+.explore-card canvas {
+  display: block;
+  width: 110%;
+  margin: 0 -5%;
+  min-height: 180px;
+  object-fit: contain;
+  flex: 1 1 0;
+  height: 0;
+  align-self: center;
+}
+.explore-card .num {
+  font: 13px monospace;
+  letter-spacing: 1px;
+  color: #8ba6bc;
+  position: absolute;
+  top: 20px;
+  left: 23px;
+}
+.explore-card small {
+  color: rgb(var(--tint));
+}
+.explore-card h2 {
+  font: 700 1.4375rem/1.15 var(--body);
+  letter-spacing: -0.045em;
+  color: #f6f9fa;
+}
+.explore-card p {
+  min-height: 57px;
+  margin: 9px 0 10px;
+  color: #bed0da;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.explore-card a {
+  font-size: 0.875rem;
+  justify-content: space-between;
+  color: #05111c;
+  background: rgb(var(--tint));
+  padding: 11px 16px;
+  min-height: 47px;
+  font-weight: 800;
+  border-radius: 9px;
+}
+.explore-card a span {
+  font: 23px Arial;
+}
+.explore-card:not([data-pos='0']) a {
+  background: transparent;
+  color: rgb(var(--tint));
+  border: 1px solid rgb(var(--tint) / 0.35);
+}
+.explore-card a:hover {
+  filter: brightness(1.13);
+}
+.directory {
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100svh - 73px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: clip;
+  gap: clamp(18px, 3.5vh, 48px);
+  padding: 20px 0 22px;
+  color: #f3f7f8;
+  background: radial-gradient(ellipse at 50% 46%, #0a2131, transparent 58%), #04090f;
+}
+.directory h1 {
+  width: min(89%, 1400px);
+  margin: 0 auto;
+  font-size: clamp(40px, 4.1vw, 68px);
+  letter-spacing: -0.066em;
+  line-height: 1.09;
+  font-weight: 650;
+}
+.directory h1 span {
+  color: #78eaff;
+}
+.explore-track {
+  display: grid;
+  justify-items: center;
+  perspective: 1450px;
+  touch-action: pinch-zoom;
+  --radius: calc(var(--w) * 1.12);
+  user-select: none;
+  --w: clamp(345px, 30vw, 450px);
+}
+.explore-card:not([data-pos='0']) {
+  cursor: pointer;
+}
+.explore-card:not([data-pos='0']) a {
+  pointer-events: none;
+}
+.explore-card a,
+.explore-controls,
+.explore-fan {
+  display: flex;
+  align-items: center;
+}
+.explore-card canvas:not(.ready) {
+  visibility: hidden;
+}
+.explore-card > svg {
+  position: absolute;
+  top: 26%;
+  align-self: center;
+  color: rgb(var(--tint));
+}
+.explore-card canvas.ready + svg {
+  display: none;
+}
+.explore-controls {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  justify-content: center;
+  flex-direction: column-reverse;
+  gap: 0;
+  color: #b1c7d5;
+  font: 13px var(--mono);
+}
+.explore-fan {
+  margin: 12px 0 15px;
+  gap: 5px;
+}
+.explore-fan button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: clamp(36px, 6vw, 44px);
+  height: 54px;
+  background: linear-gradient(145deg, rgb(var(--tint) / 0.17), transparent), #08131f;
+  border: 1px solid rgb(var(--tint) / 0.35);
+  border-radius: 9px;
+  color: rgb(var(--tint));
+  transform: translateY(calc(2.7px * var(--slot) * var(--slot))) rotate(calc(8deg * var(--slot)))
+    translateY(var(--raise, 0px));
+  transition:
+    transform 0.35s,
+    background 0.35s;
+}
+.explore-fan button:is(:hover, :focus-visible) {
+  --raise: -7px;
+  border-color: currentColor;
+}
+.explore-fan button[aria-pressed='true'] {
+  --raise: -11px;
+  background: rgb(var(--tint));
+  box-shadow: 0 0 24px rgb(var(--tint) / 0.24);
+  color: #05111c;
+}
+.directory :focus-visible {
+  outline: 2px solid #78eaff;
+  outline-offset: 3px;
+}
+@media (max-width: 950px) {
+  .explore-track {
+    --w: 315px;
+  }
+  .explore-card {
+    padding: 19px;
+  }
+  .explore-card p {
+    font-size: 0.8125rem;
+  }
+}
+@media (max-width: 720px) {
+  .directory {
+    gap: 20px;
+    padding: 24px 0;
+    min-height: calc(100svh - 112px);
+  }
+  .directory h1 {
+    text-align: center;
+  }
+  .explore-track {
+    --w: min(77vw, 330px);
+    perspective: 950px;
+    --radius: calc(var(--w) * 1.02);
+  }
+  .explore-card {
+    min-height: 425px;
+  }
+  .explore-card canvas {
+    width: 120%;
+  }
+  .explore-controls {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .explore-fan button {
+    height: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explore-card[data-pos]:hover {
+    --lift: 0px;
+  }
+  .explore-card,
+  .explore-fan button {
+    transition: none;
+  }
+}
+.molecular-network {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+  mask-image:
+    radial-gradient(ellipse 37% 25% at 14% 9%, transparent 23%, black 100%),
+    radial-gradient(ellipse 30% 22% at 50% 100%, transparent 24%, black 100%);
+  mask-composite: intersect;
+}
+@media (max-width: 720px) {
+  .molecular-network {
+    opacity: 0.7;
+  }
+}

@@ -53,7 +53,7 @@ if(!process.argv.includes('--preview')){
  }
  if(dev) await (await context(config)).watch()
  else {
-  const result=await build({...config,legalComments:"linked"})
+  const result=await build({...config,loader:{'.woff2':'file'},legalComments:"linked"})
   const outputs=new Set(Object.keys(result.metafile.outputs).map(path=>path.replaceAll('\\','/').split('/').pop()))
   // Remove only obsolete generated bundles from this build's output directory.
   for(const file of readdirSync(out))if(/\.(js|css)(\.LEGAL\.txt)?$/.test(file)&&!outputs.has(file))unlinkSync(out+'/'+file)
@@ -77,13 +77,13 @@ if(dev||process.argv.includes('--preview')){
  const server=createServer((req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname
   const known=['/','/explore','/staff','/home','/dashboard','/simulator','/how-it-works'].includes(path.replace(/\/$/,'')||'/')
-  const asset=/^\/[\w-]+\.(js|css|json)$/.test(path)
+  const asset=/^\/[\w-]+\.(js|css|json|woff2)$/.test(path)
   const file=asset?path:known?path.replace(/\/$/,'')+'/index.html':'/404.html'
   if(!existsSync(out+file)){res.writeHead(404);return res.end('Not found')}
   if(!known&&!asset)res.statusCode=404
   res.setHeader('Cache-Control','no-cache')
   res.setHeader('X-Content-Type-Options','nosniff')
-  res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html'})[extname(file)]+'; charset=utf-8')
+  res.setHeader('Content-Type',({'.woff2':'font/woff2','.js':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html'})[extname(file)]+'; charset=utf-8')
   res.end(readFileSync(out+file))
  })
  server.on('error',error=>{
